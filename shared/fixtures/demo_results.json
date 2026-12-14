@@ -1,0 +1,123 @@
+{
+  "_warning": "DATA SIMULASI SINTETIS. Bukan hasil Google Earth Engine atau model terlatih nyata.",
+  "model_version": "mock_simulasi_v1.1",
+  "years": {
+    "baseline": 2020,
+    "embedding": 2025,
+    "coffee": 2024
+  },
+  "by_geom_hash": {
+    "d421ee87881e462ceb81c79226b3c2cd4947ffe631f6e074ed2deeac2837d3a6": {
+      "label": "SINTETIS Hijau — Kopi Berpelindung Stabil (Titik)",
+      "simulation": true,
+      "class_pred": "KOPI_BERPELINDUNG",
+      "probs": {
+        "HUTAN_ALAMI": 0.04,
+        "KOPI_BERPELINDUNG": 0.92,
+        "LAHAN_BARU_DIBUKA": 0.02,
+        "NON_VEGETASI": 0.02
+      },
+      "confidence": 0.92,
+      "features": {
+        "cos_sim": 0.94,
+        "euclid_dist": 0.21,
+        "coffee_p_base": 0.85,
+        "coffee_p_cur": 0.87
+      },
+      "thumbs": {
+        "base_key": "6cabe92719f379f1b71f2dcbca84c415831fd1a909004b04651d5a3fbd920011",
+        "cur_key": "9f019fcfd992075b40e73ea4776e368f84a01067f5ed1a898ef403b4bf86140b",
+        "bbox": [
+          96.821456,
+          4.610345,
+          96.825456,
+          4.614345
+        ]
+      }
+    },
+    "4772b120422ccf35f4fb6372a7f6c4ada6ab99cb65847c759d6d29472bb85180": {
+      "label": "SINTETIS Merah — Lahan Baru Dibuka Pasca-2020",
+      "simulation": true,
+      "class_pred": "LAHAN_BARU_DIBUKA",
+      "probs": {
+        "HUTAN_ALAMI": 0.05,
+        "KOPI_BERPELINDUNG": 0.03,
+        "LAHAN_BARU_DIBUKA": 0.89,
+        "NON_VEGETASI": 0.03
+      },
+      "confidence": 0.89,
+      "features": {
+        "cos_sim": 0.42,
+        "euclid_dist": 1.48,
+        "coffee_p_base": 0.12,
+        "coffee_p_cur": 0.08
+      },
+      "thumbs": {
+        "base_key": "7885b754ed8c78ab7144d8daa8e48d63fd140bd25abeef8a89c70a43e1957612",
+        "cur_key": "fc20dd818166712e32d85dbd30182b5c924e8845e2f4430551eeb4862817fa2e",
+        "bbox": [
+          96.832567,
+          4.621456,
+          96.836567,
+          4.625456
+        ]
+      }
+    },
+    "409f778b7ebfd5ab00b3d39946f14aec71a8d30594ce8e8134023e978ff58c58": {
+      "label": "SINTETIS Kuning — Keyakinan Rendah (0.79)",
+      "simulation": true,
+      "class_pred": "KOPI_BERPELINDUNG",
+      "probs": {
+        "HUTAN_ALAMI": 0.15,
+        "KOPI_BERPELINDUNG": 0.79,
+        "LAHAN_BARU_DIBUKA": 0.04,
+        "NON_VEGETASI": 0.02
+      },
+      "confidence": 0.79,
+      "features": {
+        "cos_sim": 0.91,
+        "euclid_dist": 0.34,
+        "coffee_p_base": 0.72,
+        "coffee_p_cur": 0.74
+      },
+      "thumbs": {
+        "base_key": "343335fff2a0b20d99438a436ff32500d8f185181d257c0ae587dbba30746fe3",
+        "cur_key": "ac6fd11c7f1c3984382d112bac77cf33487014f6beb520f9d9a0c49b52bbcefa",
+        "bbox": [
+          96.843678,
+          4.632567,
+          96.847678,
+          4.636567
+        ]
+      }
+    },
+    "e042c16c955b1b5c3cce193f0d4b4625ce510cf8a315eb0696e662d9835a11f1": {
+      "label": "SINTETIS Hijau — Kebun WALK (>= 4 ha)",
+      "simulation": true,
+      "class_pred": "KOPI_BERPELINDUNG",
+      "probs": {
+        "HUTAN_ALAMI": 0.03,
+        "KOPI_BERPELINDUNG": 0.94,
+        "LAHAN_BARU_DIBUKA": 0.01,
+        "NON_VEGETASI": 0.02
+      },
+      "confidence": 0.94,
+      "features": {
+        "cos_sim": 0.95,
+        "euclid_dist": 0.19,
+        "coffee_p_base": 0.88,
+        "coffee_p_cur": 0.89
+      },
+      "thumbs": {
+        "base_key": "e858d8cbb90fe960f5b7839cd0124545339a181edbec727f397047683120470e",
+        "cur_key": "4a93b6f0c5a9dd6fce6cbdf6087edd9437bca77377dd8577a0457ced1951af14",
+        "bbox": [
+          96.918,
+          4.718,
+          96.9245,
+          4.7245
+        ]
+      }
+    }
+  }
+}

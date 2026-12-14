@@ -1,0 +1,39 @@
+# Environment & secrets (WAJIB tidak pernah di-commit)
+.env
+.env.*
+!.env.example
+ai-service/secrets/*
+!ai-service/secrets/README.md
+
+# Database lokal SQLite
+web/data/*.db
+web/data/*.db-wal
+web/data/*.db-shm
+*.db
+*.db-wal
+*.db-shm
+
+# Cache & hasil ekspor
+ai-service/cache/*
+!ai-service/cache/README.md
+web/data/evidence/*
+!web/data/evidence/.gitkeep
+
+# Artefak model ML (ukuran besar / dikelola terpisah via SHA-256)
+ai-service/models/*.pkl
+ai-service/models/*.joblib
+
+# Hasil konversi sementara dokumen sumber
+docs/source/_md/
+
+# Dependencies & build artifacts
+node_modules/
+web/.next/
+web/out/
+web/coverage/
+.venv/
+**/__pycache__/
+**/*.pyc
+.pytest_cache/
+.DS_Store
+Thumbs.db
