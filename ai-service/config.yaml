@@ -1,0 +1,15 @@
+# Konfigurasi parameter visual Sentinel-2 SR Harmonized + Cloud Score+
+# (Keputusan lampu & ambang berada di web/config/rules.ts)
+visual:
+  s2_collection: COPERNICUS/S2_SR_HARMONIZED
+  cloud_score_collection: GOOGLE/CLOUD_SCORE_PLUS/V1/S2_HARMONIZED
+  cloud_score_band: cs_cdf
+  cloud_clear_threshold: 0.60
+  months_start: 1
+  months_end: 12
+  bands: ["B4", "B3", "B2"]
+  vis_min: 300
+  vis_max: 3000
+  gamma: 1.4
+  buffer_m: 200
+  dimensions: 256
