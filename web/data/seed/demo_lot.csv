@@ -1,0 +1,7 @@
+kode_anggota,nama_petani,desa,kode_kebun,lat,lon,luas_ha,persetujuan,izin_nama
+SINTETIS-01,Petani Sintetis Satu,Desa Sintetis A,KBN-HIJAU-01,4.612345,96.823456,1.40,YA,YA
+SINTETIS-02,Petani Sintetis Dua,Desa Sintetis B,KBN-MERAH-01,4.623456,96.834567,1.80,YA,TIDAK
+SINTETIS-03,Petani Sintetis Tiga,Desa Sintetis C,KBN-LOWCONF-01,4.634567,96.845678,1.20,YA,YA
+SINTETIS-04,Petani Sintetis Empat,Desa Sintetis D,KBN-PENDING-01,4.645678,96.856789,1.50,BELUM,TIDAK
+SINTETIS-05,Petani Sintetis Lima,Desa Sintetis E,KBN-SWAP-01,96.867890,4.656789,1.10,YA,TIDAK
+SINTETIS-06,Petani Sintetis Enam,Desa Sintetis F,KBN-BIGPT-01,4.667890,96.878901,4.50,YA,YA

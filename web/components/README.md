@@ -1,0 +1,38 @@
+# `web/components/` — Komponen UI Bersama
+
+## Tujuan
+Menyediakan komponen UI yang dapat dipakai ulang: navigasi aplikasi (`AppNav`), chip lampu lalu lintas aksesibel (`TrafficLightChip`), dan lencana mode AI (`AiModeBadge`).
+
+## Kebutuhan yang ditangani
+FR-15, FR-20, NFR-12.
+
+## Posisi dalam arsitektur
+Bagian dari **Web App** (C4 L3), diimpor oleh halaman-halaman di `web/app/`.
+
+## Kontrak
+- `TrafficLightChip({ light })`
+- `AiModeBadge({ mode })`
+- `AppNav({ cooperativeName, userDisplayName, role })`
+
+## Aturan dan ambang
+Warna lampu selalu disertai ikon (`lucide-react`) + teks; label `mock` = *"MODE SIMULASI — DATA CONTOH"*, `cache` = *"MODE DEMO — DATA TERSIMPAN"*.
+
+## Dependensi
+`react`, `next/link`, `lucide-react`.
+
+## Cara menjalankan dan menguji
+`npm run typecheck` & `npm run lint`.
+
+## Test case terkait
+Review aksesibilitas NFR-12 & label mode K-06.
+
+## Status implementasi
+| Bagian | Status |
+| --- | --- |
+| `AppNav`, `TrafficLightChip`, `AiModeBadge` | Selesai |
+
+## Langkah lanjutan
+1. Tambah komponen visual garis batas di atas gambar Sentinel-2 saat `thumbs` live tersedia (`TODO(JG-AI-003)`).
+
+## Keputusan terkait
+[ADR-012](../docs/decisions/ADR-012_label_mode_dan_simulasi.md).

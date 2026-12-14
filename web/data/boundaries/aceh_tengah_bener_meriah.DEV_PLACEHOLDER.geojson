@@ -1,0 +1,26 @@
+{
+  "type": "FeatureCollection",
+  "name": "DEV_PLACEHOLDER_ACEH_TENGAH_BENER_MERIAH",
+  "_warning": "BUKAN UNTUK DEMO RESMI ATAU PRODUKSI. Placeholder kotak pendekatan untuk pengembangan & pengujian sanitizer. TODO(JG-GEO-001): ganti dengan batas resmi Aceh Tengah & Bener Meriah berlisensi tercatat.",
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {
+        "district": "ACEH_TENGAH_DAN_BENER_MERIAH_PLACEHOLDER",
+        "is_placeholder": true
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [96.450000, 4.250000],
+            [97.350000, 4.250000],
+            [97.350000, 4.950000],
+            [96.450000, 4.950000],
+            [96.450000, 4.250000]
+          ]
+        ]
+      }
+    }
+  ]
+}
