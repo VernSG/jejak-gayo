@@ -1,177 +1,270 @@
-'use client';
-
-import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
-import { AppNav } from '@/components/AppNav';
+import { LampMark } from '@/components/LampMark';
+import type { TrafficLight } from '@/components/labels';
+import { BandingCitra } from './_depan/BandingCitra';
+import { HeroPeta } from './_depan/HeroPeta';
+import styles from './_depan/depan.module.css';
 
-interface LotItem {
-  id: string;
-  lot_code: string;
-  harvest_season: string;
-  status: string;
-  plot_count: number;
-  green_count: number;
-  yellow_count: number;
-  red_count: number;
-}
+const LAMPU: Array<{
+  light: Exclude<TrafficLight, null>;
+  nama: string;
+  arti: string;
+  tindakan: string;
+  jumlah: number;
+  nada: string;
+}> = [
+    {
+      light: 'GREEN',
+      nama: 'Hijau',
+      arti: 'Kopi di bawah pohon pelindung, stabil sejak 2020.',
+      tindakan: 'Masuk paket bukti.',
+      jumlah: 11,
+      nada: styles.nadaHijau,
+    },
+    {
+      light: 'YELLOW',
+      nama: 'Kuning',
+      arti: 'AI belum yakin, atau data kebun belum lengkap.',
+      tindakan: 'Perbaiki data, lalu cek ulang.',
+      jumlah: 11,
+      nada: styles.nadaKuning,
+    },
+    {
+      light: 'RED',
+      nama: 'Merah',
+      arti: 'Ada tanda pembukaan lahan setelah 2020.',
+      tindakan: 'Cek lapangan. Tidak ikut diekspor.',
+      jumlah: 3,
+      nada: styles.nadaMerah,
+    },
+  ];
 
-export default function HomePage() {
-  const router = useRouter();
-  const [me, setMe] = useState<{
-    user: { display_name: string; role: string };
-    cooperative: { name: string };
-  } | null>(null);
-  const [lots, setLots] = useState<LotItem[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-
-  const [lotCode, setLotCode] = useState('');
-  const [season, setSeason] = useState('2026/2027');
-  const [creating, setCreating] = useState(false);
-
-  async function loadAll() {
-    setLoading(true);
-    setError(null);
-    try {
-      const meResp = await fetch('/api/auth/me');
-      if (meResp.status === 401) {
-        router.push('/login');
-        return;
-      }
-      const meData = await meResp.json();
-      setMe(meData);
-
-      const lotsResp = await fetch('/api/lots');
-      if (!lotsResp.ok) throw new Error('Gagal memuat daftar lot.');
-      const lotsData = await lotsResp.json();
-      setLots(lotsData.lots ?? []);
-    } catch (e) {
-      setError(e instanceof Error ? e.message : 'Terjadi kesalahan.');
-    } finally {
-      setLoading(false);
-    }
-  }
-
-  useEffect(() => {
-    void loadAll();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  async function handleCreateLot(e: React.FormEvent) {
-    e.preventDefault();
-    setCreating(true);
-    setError(null);
-    try {
-      const resp = await fetch('/api/lots', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ lot_code: lotCode, harvest_season: season }),
-      });
-      const data = await resp.json();
-      if (!resp.ok) {
-        setError(data?.error?.message ?? 'Gagal membuat lot.');
-        return;
-      }
-      setLotCode('');
-      await loadAll();
-    } catch {
-      setError('Gagal menghubungi server.');
-    } finally {
-      setCreating(false);
-    }
-  }
-
+export default function HalamanDepan() {
   return (
     <>
-      <AppNav
-        cooperativeName={me?.cooperative?.name}
-        userDisplayName={me?.user?.display_name}
-        role={me?.user?.role}
-      />
-      <main style={{ maxWidth: 1040, margin: '1.5rem auto', padding: '0 1rem', display: 'grid', gap: '1.25rem' }}>
-        <section className="card">
-          <h1 style={{ marginTop: 0, fontSize: 20 }}>Daftar Lot Panen</h1>
-          <form
-            onSubmit={handleCreateLot}
-            style={{ display: 'flex', flexWrap: 'wrap', gap: '0.75rem', alignItems: 'flex-end' }}
-          >
-            <label style={{ flex: '1 1 200px' }}>
-              <div style={{ fontSize: 13, fontWeight: 600, marginBottom: 4 }}>Kode Lot</div>
-              <input
-                className="input"
-                value={lotCode}
-                onChange={(e) => setLotCode(e.target.value)}
-                placeholder="Contoh: LOT-2627-01"
-                required
-              />
-            </label>
-            <label style={{ flex: '1 1 160px' }}>
-              <div style={{ fontSize: 13, fontWeight: 600, marginBottom: 4 }}>Musim Panen</div>
-              <input
-                className="input"
-                value={season}
-                onChange={(e) => setSeason(e.target.value)}
-                required
-              />
-            </label>
-            <button className="btn btn-primary" type="submit" disabled={creating}>
-              {creating ? 'Menyimpan…' : 'Buat Lot Baru'}
-            </button>
-          </form>
+      <header className={styles.atas}>
+        <div className={`container ${styles.atasIsi}`}>
+          <Link href="/" className={styles.nama}>
+            Jejak Gayo
+          </Link>
+          <nav aria-label="Bagian halaman" className={styles.tautan}>
+            <a href="#contoh">Contoh</a>
+            <a href="#lampu">Tiga lampu</a>
+            <a href="#lapangan">Di lapangan</a>
+            <a href="#batasan">Batasan</a>
+          </nav>
+          <Link href="/lots" className="btn">
+            Buka aplikasi
+          </Link>
+        </div>
+      </header>
+
+      <main id="konten-utama" className={styles.utama}>
+        <HeroPeta>
+          <h1 id="judul-depan">Periksa kebun sebelum kopinya diekspor.</h1>
+          <p className={styles.pengantar}>
+            Bandingkan citra satelit 2020 dan 2025 untuk setiap kebun kopi Gayo.
+          </p>
+          <div className={styles.aksi}>
+            <Link href="/lots" className="btn btn-primary">
+              Periksa lot
+            </Link>
+            <a href="#contoh" className="btn">
+              Lihat contoh
+            </a>
+          </div>
+        </HeroPeta>
+
+        <section id="contoh" className={`container ${styles.contoh}`}>
+          <BandingCitra />
+          <div className={styles.contohTeks}>
+            <h2>Lahan ini berubah setelah 2020</h2>
+            <p className={styles.pengantar}>Geser garisnya. Jalan baru terlihat di citra 2025.</p>
+            <dl className={styles.fakta}>
+              <div>
+                <dt>Titik contoh</dt>
+                <dd>DEMO-14</dd>
+              </div>
+              <div>
+                <dt>Hasil</dt>
+                <dd className={styles.nadaMerah}>
+                  <LampMark light="RED" />
+                  Merah
+                </dd>
+              </div>
+              <div>
+                <dt>Batas tanggal EUDR</dt>
+                <dd className="num">31-12-2020</dd>
+              </div>
+              <div>
+                <dt>Lebar citra</dt>
+                <dd className="num">2,4 km</dd>
+              </div>
+            </dl>
+            <p className={styles.catatan}>
+              Lingkaran oranye menandai titiknya. Ini titik uji, bukan kebun petani.
+            </p>
+          </div>
         </section>
 
-        {error && (
-          <div className="card" style={{ background: '#fee2e2', color: '#991b1b' }}>
-            {error}
-          </div>
-        )}
+        <section id="lampu" className={`container ${styles.lampu}`}>
+          <h2>Tiga lampu, tiga tindakan</h2>
+          <table className={styles.lampuTabel}>
+            <thead>
+              <tr>
+                <th scope="col">Lampu</th>
+                <th scope="col">Artinya</th>
+                <th scope="col">Yang dilakukan</th>
+                <th scope="col">Lot contoh</th>
+              </tr>
+            </thead>
+            <tbody>
+              {LAMPU.map((l) => (
+                <tr key={l.light}>
+                  <th scope="row" className={l.nada}>
+                    <LampMark light={l.light} size={24} />
+                    {l.nama}
+                  </th>
+                  <td>{l.arti}</td>
+                  <td>{l.tindakan}</td>
+                  <td className="tabular">{l.jumlah} kebun</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </section>
 
-        {loading ? (
-          <div className="card">Memuat daftar lot…</div>
-        ) : lots.length === 0 ? (
-          <div className="card" style={{ color: '#475569' }}>
-            Belum ada lot. Buat lot baru di atas untuk mulai mengimpor atau mencatat kebun.
+        <section className={styles.layar}>
+          <div className="container">
+            <div className={styles.layarKepala}>
+              <h2>Seluruh lot dalam satu meja</h2>
+              <p className={styles.pengantar}>
+                Kebun yang perlu tindakan tampil paling atas, lengkap dengan alasannya.
+              </p>
+            </div>
+            <img
+              src="/depan/layar-lot.webp"
+              alt="Layar lot contoh: daftar kebun di kiri, kartu catatan kebun dengan citra 2020 dan 2025 di kanan."
+              width={2880}
+              height={2100}
+              loading="lazy"
+              className={styles.layarGambar}
+            />
           </div>
-        ) : (
-          <div style={{ display: 'grid', gap: '0.75rem' }}>
-            {lots.map((l) => (
-              <div
-                key={l.id}
-                className="card"
-                style={{
-                  display: 'flex',
-                  flexWrap: 'wrap',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  gap: '1rem',
-                }}
-              >
-                <div>
-                  <div style={{ fontWeight: 700, fontSize: 17 }}>{l.lot_code}</div>
-                  <div style={{ fontSize: 13, color: '#475569' }}>
-                    Musim {l.harvest_season} · Status: <strong>{l.status}</strong> · {l.plot_count} kebun
-                  </div>
-                  <div style={{ fontSize: 13, marginTop: 4 }}>
-                    Hijau: {l.green_count} · Kuning: {l.yellow_count} · Merah: {l.red_count}
-                  </div>
-                </div>
-                <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
-                  <Link className="btn btn-primary" href={`/lots/${l.id}`}>
-                    Buka Dashboard
-                  </Link>
-                  <Link className="btn" href={`/lots/${l.id}/input`}>
-                    Unggah CSV/GeoJSON
-                  </Link>
-                  <Link className="btn" href={`/lots/${l.id}/map`}>
-                    Peta
-                  </Link>
-                </div>
-              </div>
-            ))}
+        </section>
+
+        <section id="lapangan" className={`container ${styles.lapangan}`}>
+          <div className={`${styles.alas} notebook`}>
+            <img
+              src="/depan/layar-lapangan.webp"
+              alt="Mode lapangan di ponsel: formulir kebun dengan tombol ambil titik GPS."
+              width={780}
+              height={1500}
+              loading="lazy"
+              className={styles.ponsel}
+            />
           </div>
-        )}
+          <div>
+            <h2>Catat kebun tanpa sinyal</h2>
+            <p className={styles.pengantar}>Data tersimpan di ponsel, lalu terkirim saat ada sinyal.</p>
+            <ul className={styles.daftar}>
+              <li>
+                <h3>Di bawah 4 ha</h3>
+                <p>Ambil satu titik GPS di tengah kebun.</p>
+              </li>
+              <li>
+                <h3>4 ha atau lebih</h3>
+                <p>Jalan keliling batas kebun sampai tertutup.</p>
+              </li>
+              <li>
+                <h3>Punya berkas</h3>
+                <p>Unggah CSV atau GeoJSON untuk satu lot sekaligus.</p>
+              </li>
+            </ul>
+          </div>
+        </section>
+
+        <section className={`container ${styles.paket}`}>
+          <div>
+            <h2>Bukti yang bisa dikirim ke pembeli</h2>
+            <ul className={styles.daftar}>
+              <li>
+                <h3>PDF dan GeoJSON</h3>
+                <p>Laporan untuk dibaca dan lokasi kebun untuk sistem pembeli.</p>
+              </li>
+              <li>
+                <h3>Kode SHA-256</h3>
+                <p>Perubahan pada berkas mudah diketahui.</p>
+              </li>
+              <li>
+                <h3>Persetujuan petani</h3>
+                <p>Kebun tanpa persetujuan tidak ikut diekspor.</p>
+              </li>
+            </ul>
+          </div>
+          <figure className={styles.lembarBukti}>
+            <img
+              src="/depan/paket-bukti.webp"
+              alt="Halaman pertama laporan PDF dari lot contoh."
+              width={1200}
+              height={1698}
+              loading="lazy"
+            />
+          </figure>
+        </section>
+
+        <section id="batasan" className={styles.batasan}>
+          <div className={`container ${styles.batasanIsi}`}>
+            <h2>Yang belum bisa dijawab</h2>
+            <ul>
+              <li>
+                <h3>Model masih pra-rilis</h3>
+                <p>
+                  Hasilnya cocok 92,2% dengan peta kopi terbuka pada 398 titik uji. Belum ada
+                  verifikasi di lapangan.
+                </p>
+              </li>
+              <li>
+                <h3>Data berhenti di 2025</h3>
+                <p>Pembukaan lahan setelah tahun itu tidak terdeteksi.</p>
+              </li>
+              <li>
+                <h3>Bukan keputusan resmi</h3>
+                <p>Ini pra-pemeriksaan. Uji tuntas EUDR tetap tugas pembeli dan eksportir.</p>
+              </li>
+            </ul>
+          </div>
+        </section>
+
+        <section className={styles.tutup}>
+          <div className={`container ${styles.tutupIsi}`}>
+            <h2>Mulai dari satu lot</h2>
+            <Link href="/lots" className="btn">
+              Buka aplikasi
+            </Link>
+          </div>
+        </section>
       </main>
+
+      <footer className={styles.kaki}>
+        <div className={`container ${styles.kakiIsi}`}>
+          <p className={styles.kakiNama}>Jejak Gayo</p>
+          <div>
+            <p>Purwarupa pra-pemeriksaan kebun kopi di Aceh Tengah dan Bener Meriah.</p>
+            <p>
+              Citra: data Copernicus Sentinel yang dimodifikasi, 2020 dan 2025. Kontur: Copernicus
+              DEM GLO-90, © DLR e.V. 2010 sampai 2014 dan © Airbus Defence and Space GmbH 2014 sampai 2018,
+              disediakan oleh Uni Eropa dan ESA. Fitur AI: AlphaEarth Foundations, Google dan Google
+              DeepMind, CC BY 4.0. Titik contoh: Zenodo 20509111, CC BY 4.0.
+            </p>
+          </div>
+          <nav aria-label="Aplikasi">
+            <Link href="/lots">Daftar lot</Link>
+            <Link href="/lapangan">Mode lapangan</Link>
+            <Link href="/login">Masuk</Link>
+          </nav>
+        </div>
+      </footer>
     </>
   );
 }
