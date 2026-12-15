@@ -37,3 +37,10 @@ web/coverage/
 .pytest_cache/
 .DS_Store
 Thumbs.db
+*.tsbuildinfo
+
+# Log skrip jalankan_demo.sh
+demo.log
+
+# Catatan dan tangkapan layar pemeriksa Hallmark
+web/.hallmark/
