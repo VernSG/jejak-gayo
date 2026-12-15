@@ -47,7 +47,8 @@ Feature: Ekspor Paket Bukti
 - Tidak ada tugas P0 tersisa untuk generator ekspor.
 
 ## Pengujian
-- `TC-21` s.d. `TC-23`, `web/tests/export.test.ts`, `web/scripts/smoke-e2e.ts`.
+- `TC-21` s.d. `TC-23`, `TC-26`, `TC-27`, `web/tests/export.test.ts`, `web/scripts/smoke-e2e.ts`.
+- Hasil: [F5_HASIL.md](../hasil/F5_HASIL.md).
 
 ## Risiko dan batasan
 - Dokumen PDF menyatakan ini alat pra-pemeriksaan; uji tuntas EUDR tetap menjadi tanggung jawab operator.

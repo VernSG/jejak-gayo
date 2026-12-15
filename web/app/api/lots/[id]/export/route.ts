@@ -1,6 +1,7 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
+import * as turf from '@turf/turf';
 import { NextResponse } from 'next/server';
 import { errorJson, newRequestId, requireSession } from '@/lib/api-utils';
 import { db } from '@/lib/db/connection';
@@ -11,7 +12,9 @@ import { plotsForLot } from '@/lib/db/queries/plots';
 import { findCheckRunById, listChecksForRun } from '@/lib/db/queries/runs';
 import { buildExportGeojson } from '@/lib/export/geojson';
 import { sha256Buffer } from '@/lib/export/hash';
+import type { Bbox } from '@/lib/export/minimap';
 import { buildExportPdfBuffer } from '@/lib/export/pdf';
+import { loadDistrictBoundary } from '@/lib/geo/boundary';
 import { ExportSchema } from '@/lib/validation/schemas';
 
 export async function POST(
@@ -141,6 +144,7 @@ export async function POST(
   });
   const shaGeojson = sha256Buffer(geojsonStr);
 
+  const includedIds = new Set(includedEntries.map((e) => e.plot.id));
   const pdfBuf = await buildExportPdfBuffer({
     cooperativeName: user?.cooperative_name ?? auth.session.cooperativeCode,
     lotCode: lot.lot_code,
@@ -150,7 +154,12 @@ export async function POST(
     sha256Geojson: shaGeojson,
     includedCount: includedEntries.length,
     excludedCount: excluded.length,
-    rows: plots.map((p) => ({ plot: p, check: checkByPlot.get(p.id) })),
+    region: turf.bbox(loadDistrictBoundary()) as Bbox,
+    rows: plots.map((p) => ({
+      plot: p,
+      check: checkByPlot.get(p.id),
+      included: includedIds.has(p.id),
+    })),
   });
   const shaPdf = sha256Buffer(pdfBuf);
 
