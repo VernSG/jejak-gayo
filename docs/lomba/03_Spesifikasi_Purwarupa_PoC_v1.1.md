@@ -33,63 +33,35 @@ Riwayat Revisi (Revision History)
 
 Daftar Isi
 
-1\. Pendahuluan 3
-
-1.1 Tujuan dokumen 3
-
-1.2 Target kesiapan teknologi 3
-
-1.3 Definisi dan singkatan 3
-
-1.4 Dokumen acuan 3
-
-2\. Ringkasan Lingkup PoC 4
-
-2.1 Dalam lingkup 4
-
-2.2 Di luar lingkup 4
-
-2.3 Kriteria keberhasilan PoC 4
-
-3\. Alur End-to-End Enam Fitur MVP 5
-
-3.1 Diagram alur 5
-
-3.2 Uraian fitur 6
-
-3.3 Aturan keputusan lampu lalu lintas 6
-
-3.4 Aturan sanitasi geospasial 7
-
-3.5 Mode offline dan sinkronisasi 7
-
-4\. Model Data SQLite 8
-
-4.1 Diagram relasi entitas 8
-
-4.2 DDL SQLite murni (tanpa ORM) 8
-
-4.3 Kamus data 10
-
-5\. Kontrak API (Gaya OpenAPI 3.1) 15
-
-5.1 Konvensi umum 15
-
-5.2 Endpoint Next.js API 16
-
-5.3 Endpoint Python FastAPI 18
-
-6\. Demo Runbook 5 Menit 21
-
-6.1 Persiapan sebelum demo 21
-
-6.2 Data uji demo 21
-
-6.3 Langkah demo 21
-
-6.4 Matriks fallback 22
-
-6.5 Kriteria lulus gladi resik 22
+- 1. Pendahuluan
+  - 1.1 Tujuan dokumen
+  - 1.2 Target kesiapan teknologi
+  - 1.3 Definisi dan singkatan
+  - 1.4 Dokumen acuan
+- 2. Ringkasan Lingkup PoC
+  - 2.1 Dalam lingkup
+  - 2.2 Di luar lingkup
+  - 2.3 Kriteria keberhasilan PoC
+- 3. Alur End-to-End Enam Fitur MVP
+  - 3.1 Diagram alur
+  - 3.2 Uraian fitur
+  - 3.3 Aturan keputusan lampu lalu lintas
+  - 3.4 Aturan sanitasi geospasial
+  - 3.5 Mode offline dan sinkronisasi
+- 4. Model Data SQLite
+  - 4.1 Diagram relasi entitas
+  - 4.2 DDL SQLite murni (tanpa ORM)
+  - 4.3 Kamus data
+- 5. Kontrak API (Gaya OpenAPI 3.1)
+  - 5.1 Konvensi umum
+  - 5.2 Endpoint Next.js API
+  - 5.3 Endpoint Python FastAPI
+- 6. Demo Runbook 5 Menit
+  - 6.1 Persiapan sebelum demo
+  - 6.2 Data uji demo
+  - 6.3 Langkah demo
+  - 6.4 Matriks fallback
+  - 6.5 Kriteria lulus gladi resik
 
 # 1. Pendahuluan
 
@@ -112,7 +84,7 @@ Purwarupa ditargetkan mencapai **TKT 4**, yaitu validasi komponen atau subsistem
 | **Sanitizer** | Modul Turf.js yang memeriksa geometri sebelum analisis AI. |
 | **AlphaEarth** | Embedding satelit tahunan 64 dimensi, 10 m, gabungan multi-sensor \[12\]. |
 | **FDP Coffee** | Peta probabilitas kopi dari Forest Data Partnership \[13\]. |
-| **ΔE** | Selisih vektor embedding tahun 2025 dikurangi 2020. |
+| **ΔE** | Selisih vektor embedding tahun saat ini dikurangi tahun baseline (`d_00..63`). |
 | **Mode cache/mock** | Mode cadangan saat Google Earth Engine (GEE) lambat atau tidak dapat dihubungi. |
 | **EUDR** | Regulation (EU) 2023/1115 tentang produk bebas deforestasi \[1\]. |
 
@@ -171,7 +143,7 @@ Purwarupa ditargetkan mencapai **TKT 4**, yaitu validasi komponen atau subsistem
 
 ## 3.1 Diagram alur
 
-<img src="media/ffbcf6f9bac129cad808a4901997ec46bd1cd273.png" title="Alur end-to-end enam fitur MVP JEJAK GAYO" style="width:3.25in;height:7.57292in" alt="Alur end-to-end enam fitur MVP JEJAK GAYO" />
+<img src="media/03-alur-fitur.png" title="Alur end-to-end enam fitur MVP JEJAK GAYO" style="width:3.08in;height:7.20in" alt="Alur end-to-end enam fitur MVP JEJAK GAYO" />
 
 **Gambar 3.1** — Alur end-to-end enam fitur MVP JEJAK GAYO
 
@@ -179,12 +151,12 @@ Purwarupa ditargetkan mencapai **TKT 4**, yaitu validasi komponen atau subsistem
 
 | **Fitur** | **Input** | **Proses** | **Output** |
 |----|----|----|----|
-| F1 Dual-Input | CSV (kode_anggota, nama_petani, desa, kode_kebun, lat, lon, luas_ha), GeoJSON, titik GPS, poligon gambar | Validasi skema; kebun ≥4 ha wajib poligon (EUDR mensyaratkan poligon untuk \>4 ha \[1\]; ≥4 ha dipakai sebagai margin aman); simpan offline dengan client_uuid | Baris plots + ringkasan impor (diterima/ditolak) |
+| F1 Dual-Input | CSV (kode_anggota, nama_petani, desa, kode_kebun, lat, lon, luas_ha, persetujuan, izin_nama), GeoJSON, titik GPS, poligon dari mode WALK | Validasi skema; kebun ≥4 ha wajib poligon (EUDR mensyaratkan poligon untuk \>4 ha \[1\]; ≥4 ha dipakai sebagai margin aman); simpan offline dengan client_uuid | Baris plots + ringkasan impor (diterima/ditolak) |
 | F2 Sanitizer | Geometri kebun satu lot + batas kabupaten | Aturan Turf.js berurutan (Bab 3.4) | Baris sanitizer_issues dengan kode GEOM\_\* |
-| F3 AI Verifier | Kebun yang lolos sanitasi (tanpa identitas petani) | Ekstraksi embedding 2020 & 2025 \[12\], probabilitas kopi \[13\], ΔE, cosine, Euclidean; XGBoost 4 kelas | Kelas, probabilitas, keyakinan, fitur perubahan |
+| F3 AI Verifier | Kebun yang lolos sanitasi (tanpa identitas petani) | Fitur netral tahun dari AlphaEarth \[12\] dan FDP Coffee \[13\]: embedding baseline dan saat ini, selisih, cosine, Euclidean; XGBoost 4 kelas | Kelas, probabilitas, keyakinan, fitur perubahan |
 | F4 Lampu | Hasil sanitasi + hasil AI | Aturan keputusan berurutan (Tabel 3.2) | Status, reason_code, teks saran aksi |
 | F5 Paket bukti | Lot + hasil run terakhir | Filter kebun Hijau + persetujuan GRANTED; tulis GeoJSON dan PDF; hitung SHA-256 | File di EVIDENCE_DIR + baris evidence_packages |
-| F6 Visual | Kebun yang sudah dicek | Thumbnail komposit warna semu AlphaEarth 2020 dan 2025 \[12\] | Dua PNG berdampingan + batas kebun |
+| F6 Visual | Kebun yang sudah dicek | Komposit RGB Sentinel-2 \[19\] dengan masker awan Cloud Score+ \[20\], tahun baseline dan tahun saat ini | Dua PNG berdampingan + batas kebun |
 
 **Tabel 3.1** — Spesifikasi input–proses–output per fitur
 
@@ -192,115 +164,45 @@ Purwarupa ditargetkan mencapai **TKT 4**, yaitu validasi komponen atau subsistem
 
 Aturan dievaluasi berurutan; aturan pertama yang cocok menentukan status. Status Hijau tidak pernah diberikan tanpa hasil AI yang valid.
 
-| **\#** | **Kondisi** | **Status** | **reason_code** | **Saran aksi (teks layar)** |
-|----|----|----|----|----|
-| 1 | Sanitizer menemukan galat ERROR | Kuning | GEOM\_\* | "Perbaiki data kebun ini dulu: \[detail galat\]." |
-| 2 | AI gagal/timeout dan cache kosong | Kuning | AI_UNAVAILABLE | "Pemeriksaan satelit tertunda. Coba lagi saat sinyal baik." |
-| 3 | Keyakinan model \< 0,80 | Kuning | LOW_CONFIDENCE | "Hasil belum yakin. Foto kebun dan ambil ulang titik di tengah kebun." |
-| 4 | Kelas = Lahan Terbuka/Baru Dibuka | Merah | COVER_CHANGE_POST2020 | "Ada tanda pembukaan lahan setelah 2020. Wajib cek lapangan sebelum kopi dijual ke pembeli Eropa." |
-| 5 | Kelas = Kopi Berpelindung dan cosine ≥ ambang perubahan | Hijau | STABLE_SHADE_COFFEE | "Aman. Kebun siap masuk paket bukti." |
-| 6 | Kelas = Kopi Berpelindung dan cosine \< ambang perubahan | Kuning | CHANGE_DETECTED | "Ada perubahan tutupan. Cek ringan: peremajaan kopi atau pembukaan baru?" |
-| 7 | Kelas = Hutan Alami Gayo | Kuning | POINT_IN_FOREST | "Titik jatuh di hutan. Pastikan titik diambil di dalam kebun." |
-| 8 | Kelas = Non-Vegetasi | Kuning | POINT_ON_NONVEG | "Titik jatuh di rumah/jalan. Ambil ulang titik di dalam kebun." |
+| Urutan | Kondisi | Status | `reason_code` | Saran aksi (teks layar) |
+| --- | --- | --- | --- | --- |
+| 1 | Sanitizer menemukan galat ERROR | Kuning | `GEOM_*` atau `CONSENT_MISSING` (§8.2) | Kalimat per kode di `shared/contracts/reason-codes.md` |
+| 2 | Tidak ada hasil AI, `GEE_TIMEOUT`, atau `GEE_AUTH` | Kuning | `AI_UNAVAILABLE` | "Pemeriksaan satelit tertunda karena layanan AI atau GEE tidak tersedia. Coba lagi nanti." |
+| 3 | AI menjawab `NO_DATA_YEAR` | Kuning | `AI_NO_DATA` | "Data satelit untuk tahun acuan belum tersedia di lokasi kebun ini." |
+| 4 | AI menjawab `GEOMETRY_INVALID` | Kuning | `AI_GEOMETRY_INVALID` | "Geometri ditolak oleh layanan satelit; periksa ulang batas kebun." |
+| 5 | Keyakinan model < `CONFIDENCE_MIN` (0,80) | Kuning | `LOW_CONFIDENCE` | "Hasil AI belum cukup yakin. Foto kebun dan ambil ulang titik di tengah kebun." |
+| 6 | Kelas = `LAHAN_BARU_DIBUKA` | Merah | `COVER_CHANGE_POST2020` | "Ada tanda pembukaan lahan setelah 2020. Wajib cek lapangan sebelum kopi dijual ke pembeli Eropa." |
+| 7 | Kelas = `KOPI_BERPELINDUNG` dan `COS_CHANGE_MIN` kosong | Kuning | `THRESHOLD_UNCALIBRATED` | "Ambang perubahan tutupan belum dikalibrasi; kebun ditahan sementara di status Kuning." |
+| 8 | Kelas = `KOPI_BERPELINDUNG` dan `cos_sim` ≥ `COS_CHANGE_MIN` | Hijau | `STABLE_SHADE_COFFEE` | "Aman. Kopi berpelindung stabil; kebun siap masuk paket bukti." |
+| 9 | Kelas = `KOPI_BERPELINDUNG` dan `cos_sim` < `COS_CHANGE_MIN` | Kuning | `CHANGE_DETECTED` | "Ada perubahan tutupan pada kebun kopi. Cek ringan: peremajaan kopi atau pembukaan baru?" |
+| 10 | Kelas = `HUTAN_ALAMI` | Kuning | `POINT_IN_FOREST` | "Titik jatuh di tutupan hutan alami. Pastikan titik diambil di dalam kebun kopi." |
+| 11 | Kelas = `NON_VEGETASI` | Kuning | `POINT_ON_NONVEG` | "Titik jatuh di area non-vegetasi (rumah/jalan). Ambil ulang titik di dalam kebun." |
 
 **Tabel 3.2** — Tabel keputusan lampu lalu lintas
 
 ## 3.4 Aturan sanitasi geospasial
 
-<table>
-<caption><p><strong>Tabel 3.3</strong> — Kode galat Auto-Sanitizer</p></caption>
-<colgroup>
-<col style="width: 26%" />
-<col style="width: 13%" />
-<col style="width: 32%" />
-<col style="width: 26%" />
-</colgroup>
-<thead>
-<tr>
-<th><strong>Kode</strong></th>
-<th><strong>Severity</strong></th>
-<th><strong>Aturan</strong></th>
-<th><strong>Fungsi Turf.js / logika</strong></th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>GEOM_PARSE</td>
-<td>ERROR</td>
-<td>Baris/fitur tidak dapat diurai; lat/lon bukan angka</td>
-<td>Number.isFinite</td>
-</tr>
-<tr>
-<td>GEOM_LATLON_RANGE</td>
-<td>ERROR</td>
-<td>lat di luar ±90 atau lon di luar ±180</td>
-<td>perbandingan</td>
-</tr>
-<tr>
-<td>GEOM_PRECISION</td>
-<td><p>ERROR (CSV)</p>
-<p>WARNING (GeoJSON)</p></td>
-<td>Kurang dari 6 desimal [1]</td>
-<td>hitung digit desimal pada teks asli</td>
-</tr>
-<tr>
-<td>GEOM_SELF_INTERSECT</td>
-<td>ERROR</td>
-<td>Poligon memotong dirinya</td>
-<td>turf.kinks</td>
-</tr>
-<tr>
-<td>GEOM_OUT_OF_DISTRICT</td>
-<td>ERROR</td>
-<td>Titik/centroid di luar Aceh Tengah ∪ Bener Meriah</td>
-<td>turf.bbox lalu turf.booleanPointInPolygon</td>
-</tr>
-<tr>
-<td>GEOM_POLYGON_REQUIRED</td>
-<td>ERROR</td>
-<td>Luas deklarasi ≥4 ha tetapi input berupa titik</td>
-<td>perbandingan</td>
-</tr>
-<tr>
-<td><p>GEOM_AREA_TOO_SMALL</p>
-<p>GEOM_AREA_TOO_LARGE</p></td>
-<td><p>ERROR</p>
-<p>WARNING</p></td>
-<td>Luas di luar AREA_MIN_HA–AREA_MAX_HA (nilai awal 0,05–20 ha, dikalibrasi)</td>
-<td>turf.area</td>
-</tr>
-<tr>
-<td>GEOM_AREA_MISMATCH</td>
-<td>WARNING</td>
-<td>Selisih luas deklarasi vs hitung &gt; 50%</td>
-<td>turf.area</td>
-</tr>
-<tr>
-<td>GEOM_OVERLAP</td>
-<td>ERROR</td>
-<td>Irisan poligon dua petani ≥ 100 m² (nilai awal)</td>
-<td>turf.booleanIntersects + turf.intersect + turf.area</td>
-</tr>
-<tr>
-<td>GEOM_POINT_IN_OTHER_POLYGON</td>
-<td>ERROR</td>
-<td>Titik petani A di dalam poligon petani B</td>
-<td>turf.booleanPointInPolygon</td>
-</tr>
-<tr>
-<td>GEOM_DUPLICATE_POINT</td>
-<td>WARNING</td>
-<td>Dua titik petani berbeda berjarak &lt; 20 m (nilai awal)</td>
-<td>turf.distance (meter)</td>
-</tr>
-<tr>
-<td>CONSENT_MISSING</td>
-<td>ERROR</td>
-<td>Petani belum memberi persetujuan</td>
-<td>kolom farmers.consent_status</td>
-</tr>
-</tbody>
-</table>
+| Kode | Severity | Aturan pasti | Fungsi Turf / logika |
+| --- | --- | --- | --- |
+| `GEOM_PARSE` | ERROR | Geometri tidak dapat diurai, atau lat/lon bukan angka | `Number.isFinite` |
+| `GEOM_TYPE_UNSUPPORTED` | ERROR | Bukan Point atau Polygon. MultiPolygon dipecah menjadi Polygon (`-1`, `-2`, …) saat impor | cek `geometry.type` |
+| `GEOM_LATLON_SWAPPED` | ERROR | Koordinat berada di luar Gayo, tetapi masuk wilayah Gayo bila lintang dan bujur ditukar. Detail memuat koordinat usulan | dievaluasi sebelum `GEOM_LATLON_RANGE` dan `GEOM_OUT_OF_DISTRICT` (ADR-016) |
+| `GEOM_LATLON_RANGE` | ERROR | lat ∉ [−90, 90] atau lon ∉ [−180, 180] | perbandingan |
+| `GEOM_OUT_OF_DISTRICT` | ERROR | Titik, atau salah satu verteks poligon, di luar batas Aceh Tengah ∪ Bener Meriah | `turf.booleanPointInPolygon` |
+| `GEOM_PRECISION` | ERROR (CSV) / WARNING (GeoJSON) | Desimal < 6 pada teks asli CSV; < 6 pada angka GeoJSON (nol di belakang bisa hilang) [1]. Tidak berlaku untuk GPS dan WALK | hitung digit setelah titik |
+| `GEOM_RING_INVALID` | ERROR | Cincin < 4 titik, tidak tertutup, atau poligon berlubang | cek koordinat awal = akhir dan jumlah cincin |
+| `GEOM_SELF_INTERSECT` | ERROR | Poligon memotong dirinya | `turf.kinks` |
+| `GEOM_POLYGON_REQUIRED` | ERROR | Luas deklarasi ≥ `POLYGON_REQUIRED_HA` (4) tetapi input berupa titik | perbandingan |
+| `GEOM_AREA_TOO_SMALL` | ERROR | Luas poligon < `AREA_MIN_HA` (bawaan 0,05) | `turf.area / 10000` |
+| `GEOM_AREA_TOO_LARGE` | WARNING | Luas > `AREA_MAX_HA` (bawaan 20) | `turf.area` |
+| `GEOM_AREA_MISMATCH` | WARNING | Selisih luas deklarasi dan luas hitung, dibagi luas hitung, > `AREA_MISMATCH_RATIO` (bawaan 0,5) | `turf.area` |
+| `GEOM_OVERLAP` | ERROR | Poligon dua petani berbeda beririsan ≥ `OVERLAP_MIN_M2` (bawaan 100 m²) | indeks `geojson-rbush` → `turf.booleanIntersects` → `turf.intersect` |
+| `GEOM_POINT_IN_OTHER_POLYGON` | ERROR | Titik petani A jatuh di poligon petani B | `turf.booleanPointInPolygon` |
+| `GEOM_DUPLICATE_POINT` | WARNING | Dua titik petani berbeda berjarak < `DUP_POINT_M` (bawaan 20 m) | `turf.distance` |
+| `GEOM_GPS_ACCURACY` | WARNING | `gps_accuracy_m > GPS_ACCURACY_WARN_M` (bawaan 30) | perbandingan |
+| `CONSENT_MISSING` | ERROR | Petani belum `GRANTED` | dari tabel `farmers` |
+
+**Tabel 3.3** — Kode galat Auto-Sanitizer
 
 *Nilai ambang adalah titik awal desain dan dikalibrasi bersama pengguna saat problem-owner clinic; bukan data statistik.*
 
@@ -314,148 +216,190 @@ Aturan dievaluasi berurutan; aturan pertama yang cocok menentukan status. Status
 
 4.  Entri dihapus dari antrean hanya setelah server menjawab accepted atau duplicates.
 
-5.  Kegagalan diulang dengan backoff 5 s → 10 s → 20 s, maksimal 5 menit; entri gagal ditandai pada daftar antrean.
+5.  Galat jaringan diulang dengan backoff 5 s → 10 s → 20 s, maksimal 5 menit. Entri yang ditolak server masuk bagian "Perlu Perbaikan"; petugas dapat memperbaiki lalu mengirim ulang.
 
 # 4. Model Data SQLite
 
 ## 4.1 Diagram relasi entitas
 
-<img src="media/ebe816c51559ee83fdbb87e6088cc4376fafb793.png" title="Relasi antartabel basis data JEJAK GAYO" style="width:6.16667in;height:3.22917in" alt="Relasi antartabel basis data JEJAK GAYO" />
+<img src="media/03-erd.png" title="Relasi antartabel basis data JEJAK GAYO" style="width:6.50in;height:3.40in" alt="Relasi antartabel basis data JEJAK GAYO" />
 
 **Gambar 4.1** — Relasi antartabel basis data JEJAK GAYO
 
 ## 4.2 DDL SQLite murni (tanpa ORM)
 
-Skema dijalankan oleh runner migrasi web/lib/db/migrate.ts melalui better-sqlite3. Seluruh akses data memakai pernyataan SQL terparameterisasi; tidak ada ORM.
+Skema dijalankan oleh runner migrasi web/lib/db/migrate.ts melalui better-sqlite3. Seluruh akses data memakai pernyataan SQL terparameterisasi; tidak ada ORM. PRAGMA diset di `connection.ts`, bukan di berkas migrasi.
 
-<table>
-<caption><p><strong>Kode 4.1</strong> — Berkas migrasi 001_init.sql</p></caption>
-<colgroup>
-<col style="width: 100%" />
-</colgroup>
-<tbody>
-<tr>
-<td><p>PRAGMA foreign_keys = ON;</p>
-<p>PRAGMA journal_mode = WAL;</p>
-<p>CREATE TABLE IF NOT EXISTS schema_migrations (</p>
-<p>version INTEGER PRIMARY KEY,</p>
-<p>applied_at TEXT NOT NULL DEFAULT (datetime('now'))</p>
-<p>);</p>
-<p>CREATE TABLE IF NOT EXISTS cooperatives (</p>
-<p>id TEXT PRIMARY KEY,</p>
-<p>name TEXT NOT NULL,</p>
-<p>district TEXT NOT NULL CHECK (district IN ('ACEH_TENGAH','BENER_MERIAH')),</p>
-<p>created_at TEXT NOT NULL DEFAULT (datetime('now'))</p>
-<p>);</p>
-<p>CREATE TABLE IF NOT EXISTS users (</p>
-<p>id TEXT PRIMARY KEY,</p>
-<p>cooperative_id TEXT NOT NULL REFERENCES cooperatives(id),</p>
-<p>display_name TEXT NOT NULL,</p>
-<p>role TEXT NOT NULL CHECK (role IN ('PENGURUS','PETUGAS')),</p>
-<p>pin_hash TEXT NOT NULL,</p>
-<p>created_at TEXT NOT NULL DEFAULT (datetime('now'))</p>
-<p>);</p>
-<p>CREATE TABLE IF NOT EXISTS farmers (</p>
-<p>id TEXT PRIMARY KEY,</p>
-<p>cooperative_id TEXT NOT NULL REFERENCES cooperatives(id),</p>
-<p>member_code TEXT NOT NULL,</p>
-<p>full_name TEXT NOT NULL,</p>
-<p>village TEXT,</p>
-<p>consent_status TEXT NOT NULL DEFAULT 'PENDING'</p>
-<p>CHECK (consent_status IN ('PENDING','GRANTED','REVOKED')),</p>
-<p>consent_at TEXT,</p>
-<p>created_at TEXT NOT NULL DEFAULT (datetime('now')),</p>
-<p>UNIQUE (cooperative_id, member_code)</p>
-<p>);</p>
-<p>CREATE TABLE IF NOT EXISTS plots (</p>
-<p>id TEXT PRIMARY KEY,</p>
-<p>farmer_id TEXT NOT NULL REFERENCES farmers(id) ON DELETE CASCADE,</p>
-<p>plot_code TEXT NOT NULL,</p>
-<p>input_mode TEXT NOT NULL CHECK (input_mode IN ('POINT','POLYGON')),</p>
-<p>source TEXT NOT NULL CHECK (source IN ('CSV','GEOJSON','GPS','DRAW')),</p>
-<p>geometry_geojson TEXT NOT NULL, -- RFC 7946, WGS84</p>
-<p>centroid_lat REAL NOT NULL,</p>
-<p>centroid_lon REAL NOT NULL,</p>
-<p>declared_area_ha REAL,</p>
-<p>computed_area_ha REAL, -- NULL untuk POINT</p>
-<p>gps_accuracy_m REAL,</p>
-<p>client_uuid TEXT UNIQUE, -- idempotensi sinkron offline</p>
-<p>created_at TEXT NOT NULL DEFAULT (datetime('now')),</p>
-<p>updated_at TEXT NOT NULL DEFAULT (datetime('now')),</p>
-<p>UNIQUE (farmer_id, plot_code)</p>
-<p>);</p>
-<p>CREATE INDEX IF NOT EXISTS idx_plots_centroid ON plots(centroid_lat, centroid_lon);</p>
-<p>CREATE TABLE IF NOT EXISTS lots (</p>
-<p>id TEXT PRIMARY KEY,</p>
-<p>cooperative_id TEXT NOT NULL REFERENCES cooperatives(id),</p>
-<p>lot_code TEXT NOT NULL,</p>
-<p>harvest_season TEXT NOT NULL, -- contoh: '2026/2027'</p>
-<p>status TEXT NOT NULL DEFAULT 'DRAFT'</p>
-<p>CHECK (status IN ('DRAFT','CHECKING','READY','NEEDS_ACTION')),</p>
-<p>created_at TEXT NOT NULL DEFAULT (datetime('now')),</p>
-<p>UNIQUE (cooperative_id, lot_code)</p>
-<p>);</p>
-<p>CREATE TABLE IF NOT EXISTS lot_plots (</p>
-<p>lot_id TEXT NOT NULL REFERENCES lots(id) ON DELETE CASCADE,</p>
-<p>plot_id TEXT NOT NULL REFERENCES plots(id) ON DELETE CASCADE,</p>
-<p>PRIMARY KEY (lot_id, plot_id)</p>
-<p>);</p>
-<p>CREATE TABLE IF NOT EXISTS sanitizer_issues (</p>
-<p>id INTEGER PRIMARY KEY AUTOINCREMENT,</p>
-<p>plot_id TEXT NOT NULL REFERENCES plots(id) ON DELETE CASCADE,</p>
-<p>run_id TEXT NOT NULL,</p>
-<p>code TEXT NOT NULL, -- contoh: GEOM_OVERLAP</p>
-<p>severity TEXT NOT NULL CHECK (severity IN ('ERROR','WARNING')),</p>
-<p>detail_json TEXT NOT NULL,</p>
-<p>created_at TEXT NOT NULL DEFAULT (datetime('now'))</p>
-<p>);</p>
-<p>CREATE TABLE IF NOT EXISTS checks (</p>
-<p>id TEXT PRIMARY KEY,</p>
-<p>plot_id TEXT NOT NULL REFERENCES plots(id) ON DELETE CASCADE,</p>
-<p>lot_id TEXT REFERENCES lots(id),</p>
-<p>run_id TEXT NOT NULL,</p>
-<p>state TEXT NOT NULL CHECK (state IN ('PENDING','DONE','FAILED')),</p>
-<p>light TEXT CHECK (light IN ('GREEN','YELLOW','RED')),</p>
-<p>reason_code TEXT,</p>
-<p>class_pred TEXT CHECK (class_pred IN</p>
-<p>('HUTAN_ALAMI','KOPI_BERPELINDUNG','LAHAN_BARU_DIBUKA','NON_VEGETASI')),</p>
-<p>probs_json TEXT,</p>
-<p>confidence REAL,</p>
-<p>cos_sim REAL,</p>
-<p>euclid_dist REAL,</p>
-<p>coffee_p2020 REAL,</p>
-<p>coffee_p2025 REAL,</p>
-<p>model_version TEXT,</p>
-<p>data_source TEXT CHECK (data_source IN ('LIVE','CACHE','MOCK')),</p>
-<p>thumb_2020 TEXT,</p>
-<p>thumb_2025 TEXT,</p>
-<p>latency_ms INTEGER,</p>
-<p>created_at TEXT NOT NULL DEFAULT (datetime('now'))</p>
-<p>);</p>
-<p>CREATE INDEX IF NOT EXISTS idx_checks_lot ON checks(lot_id, run_id);</p>
-<p>CREATE TABLE IF NOT EXISTS evidence_packages (</p>
-<p>id TEXT PRIMARY KEY,</p>
-<p>lot_id TEXT NOT NULL REFERENCES lots(id),</p>
-<p>run_id TEXT NOT NULL,</p>
-<p>geojson_path TEXT NOT NULL,</p>
-<p>pdf_path TEXT NOT NULL,</p>
-<p>sha256_geojson TEXT NOT NULL,</p>
-<p>sha256_pdf TEXT NOT NULL,</p>
-<p>created_by TEXT NOT NULL REFERENCES users(id),</p>
-<p>created_at TEXT NOT NULL DEFAULT (datetime('now'))</p>
-<p>);</p>
-<p>CREATE TABLE IF NOT EXISTS audit_log (</p>
-<p>id INTEGER PRIMARY KEY AUTOINCREMENT,</p>
-<p>actor_id TEXT,</p>
-<p>action TEXT NOT NULL, -- IMPORT, CHECK, EXPORT, CONSENT_CHANGE, DELETE</p>
-<p>entity TEXT NOT NULL,</p>
-<p>entity_id TEXT NOT NULL,</p>
-<p>meta_json TEXT,</p>
-<p>created_at TEXT NOT NULL DEFAULT (datetime('now'))</p>
-<p>);</p></td>
-</tr>
-</tbody>
-</table>
+```sql
+-- 001_init.sql
+-- Migrasi 001: Skema awal JEJAK GAYO v1.1
+-- Catatan (K-16): Tidak ada PRAGMA di sini karena WAL tidak dapat diubah di dalam transaksi.
+-- PRAGMA foreign_keys, journal_mode=WAL, busy_timeout dijalankan di web/lib/db/connection.ts.
+
+CREATE TABLE IF NOT EXISTS schema_migrations (
+  version     INTEGER PRIMARY KEY,
+  applied_at  TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE TABLE IF NOT EXISTS cooperatives (
+  id          TEXT PRIMARY KEY,
+  code        TEXT NOT NULL UNIQUE,
+  name        TEXT NOT NULL,
+  district    TEXT NOT NULL CHECK (district IN ('ACEH_TENGAH','BENER_MERIAH')),
+  created_at  TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE TABLE IF NOT EXISTS users (
+  id               TEXT PRIMARY KEY,
+  cooperative_id   TEXT NOT NULL REFERENCES cooperatives(id),
+  username         TEXT NOT NULL,
+  display_name     TEXT NOT NULL,
+  role             TEXT NOT NULL CHECK (role IN ('PENGURUS','PETUGAS')),
+  pin_hash         TEXT NOT NULL,
+  failed_pin_count INTEGER NOT NULL DEFAULT 0,
+  locked_until     TEXT,
+  created_at       TEXT NOT NULL DEFAULT (datetime('now')),
+  UNIQUE (cooperative_id, username)
+);
+
+CREATE TABLE IF NOT EXISTS farmers (
+  id              TEXT PRIMARY KEY,
+  cooperative_id  TEXT NOT NULL REFERENCES cooperatives(id),
+  member_code     TEXT NOT NULL,
+  full_name       TEXT NOT NULL,
+  village         TEXT,
+  consent_status  TEXT NOT NULL DEFAULT 'PENDING'
+                  CHECK (consent_status IN ('PENDING','GRANTED','REVOKED')),
+  name_consent    INTEGER NOT NULL DEFAULT 0 CHECK (name_consent IN (0,1)),
+  consent_at      TEXT,
+  created_at      TEXT NOT NULL DEFAULT (datetime('now')),
+  UNIQUE (cooperative_id, member_code)
+);
+
+CREATE TABLE IF NOT EXISTS plots (
+  id                TEXT PRIMARY KEY,
+  farmer_id         TEXT NOT NULL REFERENCES farmers(id) ON DELETE CASCADE,
+  plot_code         TEXT NOT NULL,
+  input_mode        TEXT NOT NULL CHECK (input_mode IN ('POINT','POLYGON')),
+  source            TEXT NOT NULL CHECK (source IN ('CSV','GEOJSON','GPS','WALK')),
+  geometry_geojson  TEXT NOT NULL,
+  geom_hash         TEXT NOT NULL,
+  centroid_lat      REAL NOT NULL,
+  centroid_lon      REAL NOT NULL,
+  declared_area_ha  REAL,
+  computed_area_ha  REAL,
+  gps_accuracy_m    REAL,
+  capture_meta_json TEXT,
+  client_uuid       TEXT UNIQUE,
+  created_at        TEXT NOT NULL DEFAULT (datetime('now')),
+  updated_at        TEXT NOT NULL DEFAULT (datetime('now')),
+  UNIQUE (farmer_id, plot_code)
+);
+CREATE INDEX IF NOT EXISTS idx_plots_centroid ON plots(centroid_lat, centroid_lon);
+CREATE INDEX IF NOT EXISTS idx_plots_geom_hash ON plots(geom_hash);
+
+CREATE TABLE IF NOT EXISTS lots (
+  id              TEXT PRIMARY KEY,
+  cooperative_id  TEXT NOT NULL REFERENCES cooperatives(id),
+  lot_code        TEXT NOT NULL,
+  harvest_season  TEXT NOT NULL,
+  status          TEXT NOT NULL DEFAULT 'DRAFT'
+                  CHECK (status IN ('DRAFT','CHECKING','READY','NEEDS_ACTION')),
+  created_at      TEXT NOT NULL DEFAULT (datetime('now')),
+  UNIQUE (cooperative_id, lot_code)
+);
+
+CREATE TABLE IF NOT EXISTS lot_plots (
+  lot_id   TEXT NOT NULL REFERENCES lots(id) ON DELETE CASCADE,
+  plot_id  TEXT NOT NULL REFERENCES plots(id) ON DELETE CASCADE,
+  PRIMARY KEY (lot_id, plot_id)
+);
+
+CREATE TABLE IF NOT EXISTS check_runs (
+  id              TEXT PRIMARY KEY,
+  lot_id          TEXT NOT NULL REFERENCES lots(id) ON DELETE CASCADE,
+  state           TEXT NOT NULL CHECK (state IN ('RUNNING','DONE','FAILED')),
+  mode            TEXT NOT NULL CHECK (mode IN ('live','cache','mock')),
+  baseline_year   INTEGER NOT NULL,
+  embedding_year  INTEGER NOT NULL,
+  coffee_year     INTEGER NOT NULL,
+  model_version   TEXT,
+  total           INTEGER NOT NULL DEFAULT 0,
+  done            INTEGER NOT NULL DEFAULT 0,
+  error_code      TEXT,
+  started_by      TEXT NOT NULL REFERENCES users(id),
+  started_at      TEXT NOT NULL DEFAULT (datetime('now')),
+  finished_at     TEXT
+);
+CREATE UNIQUE INDEX IF NOT EXISTS uq_one_running_per_lot
+  ON check_runs(lot_id) WHERE state = 'RUNNING';
+
+CREATE TABLE IF NOT EXISTS sanitizer_issues (
+  id          INTEGER PRIMARY KEY AUTOINCREMENT,
+  plot_id     TEXT NOT NULL REFERENCES plots(id) ON DELETE CASCADE,
+  run_id      TEXT NOT NULL REFERENCES check_runs(id) ON DELETE CASCADE,
+  code        TEXT NOT NULL,
+  severity    TEXT NOT NULL CHECK (severity IN ('ERROR','WARNING')),
+  detail_json TEXT NOT NULL,
+  created_at  TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS idx_sanitizer_plot_run ON sanitizer_issues(plot_id, run_id);
+
+CREATE TABLE IF NOT EXISTS checks (
+  id             TEXT PRIMARY KEY,
+  plot_id        TEXT NOT NULL REFERENCES plots(id) ON DELETE CASCADE,
+  lot_id         TEXT REFERENCES lots(id) ON DELETE CASCADE,
+  run_id         TEXT NOT NULL REFERENCES check_runs(id) ON DELETE CASCADE,
+  state          TEXT NOT NULL CHECK (state IN ('PENDING','DONE','FAILED')),
+  light          TEXT CHECK (light IN ('GREEN','YELLOW','RED')),
+  reason_code    TEXT,
+  class_pred     TEXT CHECK (class_pred IN
+                 ('HUTAN_ALAMI','KOPI_BERPELINDUNG','LAHAN_BARU_DIBUKA','NON_VEGETASI')),
+  probs_json     TEXT,
+  confidence     REAL,
+  cos_sim        REAL,
+  euclid_dist    REAL,
+  coffee_p_base  REAL,
+  coffee_p_cur   REAL,
+  model_version  TEXT,
+  data_source    TEXT CHECK (data_source IN ('LIVE','CACHE','MOCK')),
+  thumb_base_key TEXT,
+  thumb_cur_key  TEXT,
+  latency_ms     INTEGER,
+  created_at     TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS idx_checks_lot ON checks(lot_id, run_id);
+
+CREATE TABLE IF NOT EXISTS evidence_packages (
+  id              TEXT PRIMARY KEY,
+  lot_id          TEXT NOT NULL REFERENCES lots(id) ON DELETE CASCADE,
+  run_id          TEXT NOT NULL REFERENCES check_runs(id) ON DELETE CASCADE,
+  geojson_path    TEXT NOT NULL,
+  pdf_path        TEXT NOT NULL,
+  sha256_geojson  TEXT NOT NULL,
+  sha256_pdf      TEXT NOT NULL,
+  is_simulation   INTEGER NOT NULL DEFAULT 0 CHECK (is_simulation IN (0,1)),
+  created_by      TEXT NOT NULL REFERENCES users(id),
+  created_at      TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE TABLE IF NOT EXISTS audit_log (
+  id          INTEGER PRIMARY KEY AUTOINCREMENT,
+  actor_id    TEXT,
+  action      TEXT NOT NULL,
+  entity      TEXT NOT NULL,
+  entity_id   TEXT NOT NULL,
+  meta_json   TEXT,
+  created_at  TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+-- 002_thumb_bbox.sql
+-- Migrasi 002: area citra bukti [minLon, minLat, maxLon, maxLat] dari ai-service.
+-- UI memakai kolom ini untuk menggambar garis batas kebun di atas citra (ADR-011).
+ALTER TABLE checks ADD COLUMN thumb_bbox_json TEXT;
+```
+
+**Kode 4.1** — Berkas migrasi 001_init.sql dan 002_thumb_bbox.sql
 
 ## 4.3 Kamus data
 
@@ -468,6 +412,7 @@ Data koperasi pemilik akun.
 | **Kolom** | **Tipe** | **Constraint** | **Deskripsi** |
 |----|----|----|----|
 | id | TEXT | PK | ID koperasi (ULID/UUID). |
+| code | TEXT | NOT NULL; UNIQUE | Kode koperasi untuk login. |
 | name | TEXT | NOT NULL | Nama koperasi. |
 | district | TEXT | NOT NULL; CHECK IN ('ACEH_TENGAH','BENER_MERIAH') | Kabupaten wilayah kerja. |
 | created_at | TEXT | NOT NULL DEFAULT datetime('now') | Waktu pembuatan. |
@@ -482,9 +427,12 @@ Akun pengurus dan petugas lapangan.
 |----|----|----|----|
 | id | TEXT | PK | ID pengguna. |
 | cooperative_id | TEXT | NOT NULL; FK → cooperatives.id | Koperasi asal pengguna; dasar pembatasan akses. |
+| username | TEXT | NOT NULL; UNIQUE(cooperative_id, username) | Nama pengguna untuk login. |
 | display_name | TEXT | NOT NULL | Nama tampilan. |
 | role | TEXT | NOT NULL; CHECK IN ('PENGURUS','PETUGAS') | Peran pengguna. |
-| pin_hash | TEXT | NOT NULL | Hash PIN (bcrypt/argon2); PIN tidak pernah disimpan polos. |
+| pin_hash | TEXT | NOT NULL | Hash PIN (`bcryptjs`); PIN tidak pernah disimpan polos. |
+| failed_pin_count | INTEGER | NOT NULL DEFAULT 0 | Jumlah PIN salah berturut-turut. |
+| locked_until | TEXT | NULL | Batas waktu penguncian akun. |
 | created_at | TEXT | NOT NULL DEFAULT | Waktu pembuatan. |
 
 **Tabel 4.2** — Kamus data tabel users
@@ -501,6 +449,7 @@ Anggota koperasi (pemilik data kebun).
 | full_name | TEXT | NOT NULL | Nama petani; hanya disimpan di Next.js, tidak dikirim ke FastAPI. |
 | village | TEXT | NULL | Desa. |
 | consent_status | TEXT | NOT NULL DEFAULT 'PENDING'; CHECK IN ('PENDING','GRANTED','REVOKED') | Status persetujuan pemrosesan data. |
+| name_consent | INTEGER | NOT NULL DEFAULT 0; CHECK IN (0,1) | Izin mencantumkan nama di paket bukti. |
 | consent_at | TEXT | NULL | Waktu persetujuan/pencabutan. |
 | created_at | TEXT | NOT NULL DEFAULT | Waktu pembuatan. |
 
@@ -516,12 +465,14 @@ Kebun beserta geometri dan sumber inputnya.
 | farmer_id | TEXT | NOT NULL; FK ON DELETE CASCADE | Pemilik kebun. |
 | plot_code | TEXT | NOT NULL; UNIQUE(farmer_id, plot_code) | Kode kebun. |
 | input_mode | TEXT | NOT NULL; CHECK IN ('POINT','POLYGON') | Titik untuk \<4 ha, poligon untuk ≥4 ha. |
-| source | TEXT | NOT NULL; CHECK IN ('CSV','GEOJSON','GPS','DRAW') | Asal data. |
+| source | TEXT | NOT NULL; CHECK IN ('CSV','GEOJSON','GPS','WALK') | Asal data. |
 | geometry_geojson | TEXT | NOT NULL | Geometri RFC 7946, WGS84. |
+| geom_hash | TEXT | NOT NULL; INDEX | SHA-256 geometri kanonik; kunci cache dan mock. |
 | centroid_lat / centroid_lon | REAL | NOT NULL; INDEX | Titik pusat untuk peta dan indeks spasial sederhana. |
 | declared_area_ha | REAL | NULL | Luas menurut petani. |
 | computed_area_ha | REAL | NULL (untuk POINT) | Luas hitung turf.area. |
 | gps_accuracy_m | REAL | NULL | Akurasi GPS ponsel (meter). |
+| capture_meta_json | TEXT | NULL | Metadata perekaman WALK. |
 | client_uuid | TEXT | UNIQUE | Kunci idempotensi sinkron offline. |
 | created_at / updated_at | TEXT | NOT NULL DEFAULT | Jejak waktu. |
 
@@ -553,7 +504,26 @@ Relasi banyak-ke-banyak lot dan kebun.
 
 **Tabel 4.6** — Kamus data tabel lot_plots
 
-### 4.3.7 Tabel sanitizer_issues
+### 4.3.7 Tabel check_runs
+
+Satu baris per run cek. Hanya satu run `RUNNING` yang diizinkan per lot.
+
+| **Kolom** | **Tipe** | **Constraint** | **Deskripsi** |
+|----|----|----|----|
+| id | TEXT | PK | ID run. |
+| lot_id | TEXT | NOT NULL; FK ON DELETE CASCADE | Lot yang dicek. |
+| state | TEXT | NOT NULL; CHECK IN ('RUNNING','DONE','FAILED') | Status run. |
+| mode | TEXT | NOT NULL; CHECK IN ('live','cache','mock') | Mode AI. |
+| baseline_year, embedding_year, coffee_year | INTEGER | NOT NULL | Tahun data yang dipakai run. |
+| model_version | TEXT | NULL | Versi model. |
+| total, done | INTEGER | NOT NULL DEFAULT 0 | Progres cek. |
+| error_code | TEXT | NULL | Contoh: YEARS_MISMATCH, SERVER_RESTARTED. |
+| started_by | TEXT | NOT NULL; FK users | Pelaku. |
+| started_at, finished_at | TEXT | started_at NOT NULL | Waktu mulai dan selesai. |
+
+**Tabel 4.7** — Kamus data tabel check_runs
+
+### 4.3.8 Tabel sanitizer_issues
 
 Temuan Auto-Sanitizer per run.
 
@@ -567,9 +537,9 @@ Temuan Auto-Sanitizer per run.
 | detail_json | TEXT | NOT NULL | Detail, contoh {"other_plot_id":"…","overlap_m2":840.5}. |
 | created_at | TEXT | NOT NULL DEFAULT | Waktu. |
 
-**Tabel 4.7** — Kamus data tabel sanitizer_issues
+**Tabel 4.8** — Kamus data tabel sanitizer_issues
 
-### 4.3.8 Tabel checks
+### 4.3.9 Tabel checks
 
 Hasil cek per kebun per run.
 
@@ -583,15 +553,16 @@ Hasil cek per kebun per run.
 | reason_code | TEXT | NULL | Alasan (Tabel 3.2). |
 | class_pred | TEXT | CHECK IN 4 kelas | HUTAN_ALAMI, KOPI_BERPELINDUNG, LAHAN_BARU_DIBUKA, NON_VEGETASI. |
 | probs_json, confidence | TEXT, REAL | NULL | Probabilitas 4 kelas dan nilai tertinggi. |
-| cos_sim, euclid_dist | REAL | NULL | Fitur perubahan 2020→2025. |
-| coffee_p2020, coffee_p2025 | REAL | NULL | Probabilitas kopi FDP \[13\]. |
+| cos_sim, euclid_dist | REAL | NULL | Fitur perubahan dari tahun baseline ke tahun saat ini. |
+| coffee_p_base, coffee_p_cur | REAL | NULL | Probabilitas kopi FDP \[13\]. |
 | model_version, data_source | TEXT | data_source CHECK IN ('LIVE','CACHE','MOCK') | Keterlacakan versi model dan asal data. |
-| thumb_2020, thumb_2025 | TEXT | NULL | Path thumbnail. |
+| thumb_base_key, thumb_cur_key | TEXT | NULL | Kunci citra di cache AI Service. |
+| thumb_bbox_json | TEXT | NULL | Batas citra untuk menggambar garis kebun. |
 | latency_ms | INTEGER | NULL | Waktu proses AI per kebun. |
 
-**Tabel 4.8** — Kamus data tabel checks
+**Tabel 4.9** — Kamus data tabel checks
 
-### 4.3.9 Tabel evidence_packages
+### 4.3.10 Tabel evidence_packages
 
 Paket bukti yang diekspor.
 
@@ -601,12 +572,13 @@ Paket bukti yang diekspor.
 | lot_id, run_id | TEXT | NOT NULL; FK lot | Lot dan run sumber. |
 | geojson_path, pdf_path | TEXT | NOT NULL | Lokasi file di EVIDENCE_DIR. |
 | sha256_geojson, sha256_pdf | TEXT | NOT NULL | Hash integritas. |
+| is_simulation | INTEGER | NOT NULL DEFAULT 0; CHECK IN (0,1) | 1 bila run memakai mode mock. |
 | created_by | TEXT | NOT NULL; FK users | Pembuat paket. |
 | created_at | TEXT | NOT NULL DEFAULT | Waktu. |
 
-**Tabel 4.9** — Kamus data tabel evidence_packages
+**Tabel 4.10** — Kamus data tabel evidence_packages
 
-### 4.3.10 Tabel audit_log
+### 4.3.11 Tabel audit_log
 
 Jejak audit aktivitas sensitif.
 
@@ -614,12 +586,12 @@ Jejak audit aktivitas sensitif.
 |----|----|----|----|
 | id | INTEGER | PK AUTOINCREMENT | ID log. |
 | actor_id | TEXT | NULL | Pengguna pelaku. |
-| action | TEXT | NOT NULL | IMPORT, CHECK, EXPORT, CONSENT_CHANGE, DELETE. |
+| action | TEXT | NOT NULL | IMPORT, CHECK, EXPORT, CONSENT_CHANGE, DELETE, LOGIN. |
 | entity, entity_id | TEXT | NOT NULL | Objek yang diubah. |
 | meta_json | TEXT | NULL | Detail; koordinat dibulatkan 3 desimal. |
 | created_at | TEXT | NOT NULL DEFAULT | Waktu. |
 
-**Tabel 4.10** — Kamus data tabel audit_log
+**Tabel 4.11** — Kamus data tabel audit_log
 
 # 5. Kontrak API (Gaya OpenAPI 3.1)
 
@@ -640,8 +612,9 @@ Jejak audit aktivitas sensitif.
 |----|----|----|
 | 200 / 201 / 202 | Sukses / dibuat / diterima | 202 untuk proses asinkron (run cek). |
 | 400 | Bad Request | Badan permintaan tidak dapat diurai (JSON rusak, multipart tidak valid, file bukan CSV/GeoJSON). |
-| 401 / 403 | Tidak terautentikasi / dilarang | Sesi atau X-Internal-Key tidak ada; akses ke data koperasi lain. |
-| 404 | Tidak ditemukan | Lot, kebun, atau run tidak ada. |
+| 401 / 403 | Tidak terautentikasi / dilarang | Sesi atau X-Internal-Key tidak ada; akses ke lot, run, atau paket bukti koperasi lain. |
+| 404 | Tidak ditemukan | Data tidak ada, atau kebun dan petani milik koperasi lain (ADR-020). |
+| 409 / 423 | Konflik / terkunci | Run lain masih berjalan; akun terkunci setelah 5 PIN salah. |
 | 422 | Unprocessable Entity | Lolos parsing tetapi gagal validasi skema (zod/Pydantic) atau aturan bisnis. |
 | 500 | Internal Server Error | Galat tak terduga; tanpa detail internal, dengan request_id. |
 
@@ -716,12 +689,12 @@ Jejak audit aktivitas sensitif.
 | **Atribut** | **Spesifikasi** |
 |----|----|
 | **Header** | Content-Type: application/json; cookie sesi |
-| **Request** | { client_uuid: uuid, farmer_id, plot_code, geometry: GeoJSON Point\|Polygon, declared_area_ha: number, gps_accuracy_m?: number } |
+| **Request** | { client_uuid: uuid, lot_id, farmer_id, plot_code, geometry: GeoJSON Point\|Polygon, declared_area_ha: number, gps_accuracy_m?: number, source: "GPS"\|"WALK", capture_meta? } |
 | **201** | { plot, issues: \[\] }; 200 dengan duplicate: true bila client_uuid sudah ada |
 | **400 / 422** | 400: JSON rusak. 422: geometri tidak valid atau GEOM_POLYGON_REQUIRED |
 | **500** | Amplop galat standar ErrorResponse (lihat Kode 5.1) |
 
-**Tabel 5.6** — POST /api/plots — satu kebun dari GPS/gambar
+**Tabel 5.6** — POST /api/plots — satu kebun dari GPS/WALK
 
 | **Atribut** | **Spesifikasi** |
 |----|----|
@@ -755,11 +728,11 @@ Jejak audit aktivitas sensitif.
 | **Atribut** | **Spesifikasi** |
 |----|----|
 | **Header** | Cookie sesi |
-| **200** | { geometry, thumb_2020, thumb_2025, check: { class_pred, probs, confidence, cos_sim, euclid_dist, model_version, data_source } } |
-| **404** | Kebun belum pernah dicek |
+| **200** | { plot, thumb_base_url, thumb_cur_url, thumb_bbox, years: { baseline, current }, issues\[\], check: { light, reason_code, class_pred, probs, confidence, cos_sim, euclid_dist, coffee_p_base, coffee_p_cur, model_version, data_source } \| null } |
+| **404** | Kebun tidak ada atau milik koperasi lain |
 | **500** | Amplop galat standar ErrorResponse (lihat Kode 5.1) |
 
-**Tabel 5.10** — GET /api/plots/{id}/compare — data visual 2020 vs 2025
+**Tabel 5.10** — GET /api/plots/{id}/compare — data visual baseline vs saat ini
 
 | **Atribut** | **Spesifikasi** |
 |----|----|
@@ -776,109 +749,119 @@ Jejak audit aktivitas sensitif.
 | **Atribut** | **Spesifikasi** |
 |----|----|
 | **Header** | Content-Type: application/json; X-Internal-Key (wajib) |
-| **Request** | VerifyRequest (lihat Kode 5.2): request_id, mode, years{baseline:2020,current:2025}, plots\[\] berisi plot_id, input_mode, geometry, buffer_m |
+| **Request** | VerifyRequest (lihat Kode 5.2): request_id, mode, years{baseline, embedding, coffee}, plots\[\] berisi plot_id, geom_hash, input_mode, geometry, buffer_m |
 | **200** | VerifyResponse: model_version, results\[\] per kebun; galat per kebun diisi di error tanpa menggagalkan batch |
 | **400** | JSON rusak |
 | **401** | X-Internal-Key hilang/salah |
 | **422** | Validasi Pydantic gagal (contoh: lebih dari 50 kebun, geometri bukan Point/Polygon) |
-| **500 / 503** | 500: galat tak terduga. 503: model belum termuat (MODEL_NOT_LOADED) |
+| **500 / 503** | 500: galat tak terduga. 503: MODEL_NOT_LOADED atau GEE_NOT_READY |
 
 **Tabel 5.12** — POST /v1/verify — verifikasi batch kebun
 
 | **Atribut** | **Spesifikasi** |
 |----|----|
 | **GET /health** | 200 { status, gee: "ok"\|"error", model: "loaded"\|"missing", model_version } (tanpa autentikasi; tidak memuat data) |
-| **GET /v1/thumbs/{file}** | 200 image/png; 404 bila belum ada; X-Internal-Key wajib |
+| **GET /v1/thumbs/{key}** | 200 image/png; 404 bila belum ada; X-Internal-Key wajib |
 | **POST /v1/warmup** | Request { plots: \[...\] } seperti /v1/verify; 202 { queued }; mengisi cache hasil dan thumbnail untuk demo |
 
-**Tabel 5.13** — GET /health, GET /v1/thumbs/{file}, POST /v1/warmup
+**Tabel 5.13** — GET /health, GET /v1/thumbs/{key}, POST /v1/warmup
 
 ### 5.3.1 Skema OpenAPI 3.1 untuk /v1/verify
 
-<table>
-<caption><p><strong>Kode 5.2</strong> — Cuplikan OpenAPI 3.1 (YAML) layanan ai-service</p></caption>
-<colgroup>
-<col style="width: 100%" />
-</colgroup>
-<tbody>
-<tr>
-<td><p>openapi: 3.1.0</p>
-<p>info: { title: JEJAK GAYO ai-service, version: 0.3.0 }</p>
-<p>paths:</p>
-<p>/v1/verify:</p>
-<p>post:</p>
-<p>security: [ { InternalKey: [] } ]</p>
-<p>requestBody:</p>
-<p>required: true</p>
-<p>content:</p>
-<p>application/json:</p>
-<p>schema: { $ref: "#/components/schemas/VerifyRequest" }</p>
-<p>responses:</p>
-<p>"200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/VerifyResponse" } } } }</p>
-<p>"400": { $ref: "#/components/responses/Error" }</p>
-<p>"401": { $ref: "#/components/responses/Error" }</p>
-<p>"422": { $ref: "#/components/responses/Error" }</p>
-<p>"500": { $ref: "#/components/responses/Error" }</p>
-<p>components:</p>
-<p>securitySchemes:</p>
-<p>InternalKey: { type: apiKey, in: header, name: X-Internal-Key }</p>
-<p>responses:</p>
-<p>Error: { description: Error, content: { application/json: { schema: { $ref: "#/components/schemas/ErrorResponse" } } } }</p>
-<p>schemas:</p>
-<p>VerifyRequest:</p>
-<p>type: object</p>
-<p>required: [request_id, plots]</p>
-<p>properties:</p>
-<p>request_id: { type: string }</p>
-<p>mode: { type: string, enum: [live, cache, mock], default: live }</p>
-<p>years:</p>
-<p>type: object</p>
-<p>properties:</p>
-<p>baseline: { type: integer, const: 2020 }</p>
-<p>current: { type: integer, default: 2025 }</p>
-<p>plots:</p>
-<p>type: array</p>
-<p>minItems: 1</p>
-<p>maxItems: 50</p>
-<p>items:</p>
-<p>type: object</p>
-<p>required: [plot_id, input_mode, geometry]</p>
-<p>properties:</p>
-<p>plot_id: { type: string }</p>
-<p>input_mode: { type: string, enum: [POINT, POLYGON] }</p>
-<p>geometry: { type: object, description: "GeoJSON Point/Polygon, WGS84" }</p>
-<p>buffer_m: { type: number, default: 30, minimum: 10, maximum: 100 }</p>
-<p>VerifyResult:</p>
-<p>type: object</p>
-<p>required: [plot_id, data_source]</p>
-<p>properties:</p>
-<p>plot_id: { type: string }</p>
-<p>data_source: { type: string, enum: [LIVE, CACHE, MOCK] }</p>
-<p>class_pred: { type: [string, "null"], enum: [HUTAN_ALAMI, KOPI_BERPELINDUNG, LAHAN_BARU_DIBUKA, NON_VEGETASI, null] }</p>
-<p>probs: { type: object, additionalProperties: { type: number } }</p>
-<p>confidence: { type: [number, "null"] }</p>
-<p>features:</p>
-<p>type: object</p>
-<p>properties:</p>
-<p>cos_sim: { type: number }</p>
-<p>euclid_dist: { type: number }</p>
-<p>coffee_p2020: { type: [number, "null"] }</p>
-<p>coffee_p2025: { type: [number, "null"] }</p>
-<p>light: { type: [string, "null"], enum: [GREEN, YELLOW, RED, null] }</p>
-<p>reason_code: { type: [string, "null"] }</p>
-<p>thumbs: { type: object, properties: { "2020": { type: string }, "2025": { type: string } } }</p>
-<p>latency_ms: { type: integer }</p>
-<p>error: { type: [string, "null"], enum: [GEE_TIMEOUT, GEE_AUTH, NO_DATA_YEAR, GEOMETRY_INVALID, null] }</p>
-<p>VerifyResponse:</p>
-<p>type: object</p>
-<p>required: [request_id, model_version, results]</p>
-<p>properties:</p>
-<p>request_id: { type: string }</p>
-<p>model_version: { type: string, example: xgb_gayo_v0.3 }</p>
-<p>results: { type: array, items: { $ref: "#/components/schemas/VerifyResult" } }</p></td>
-</tr>
-</tbody>
-</table>
+```yaml
+# paths: POST /v1/verify
+  /v1/verify:
+    servers: [ { url: http://127.0.0.1:8000 } ]
+    post:
+      summary: Verifikasi batch kebun (internal ai-service)
+      security: [ { InternalKey: [] } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/VerifyRequest" }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/VerifyResponse" }
+        "400": { $ref: "#/components/responses/E400" }
+        "401": { $ref: "#/components/responses/E401" }
+        "422": { $ref: "#/components/responses/E422" }
+        "503": { $ref: "#/components/responses/E503" }
+
+# components/schemas
+    YearsConfig:
+      type: object
+      required: [baseline, embedding, coffee]
+      properties:
+        baseline: { type: integer, example: 2020 }
+        embedding: { type: integer, example: 2025 }
+        coffee: { type: integer, example: 2024 }
+    VerifyRequest:
+      type: object
+      required: [request_id, years, plots]
+      properties:
+        request_id: { type: string }
+        mode: { type: string, enum: [live, cache, mock], default: mock }
+        years: { $ref: "#/components/schemas/YearsConfig" }
+        plots:
+          type: array
+          minItems: 1
+          maxItems: 50
+          items:
+            type: object
+            required: [plot_id, geom_hash, input_mode, geometry]
+            properties:
+              plot_id: { type: string }
+              geom_hash: { type: string, pattern: "^[a-f0-9]{64}$" }
+              input_mode: { type: string, enum: [POINT, POLYGON] }
+              geometry: { $ref: "#/components/schemas/Geometry" }
+              buffer_m: { type: number, default: 30, minimum: 10, maximum: 100 }
+    VerifyResult:
+      type: object
+      required: [plot_id, geom_hash, data_source]
+      properties:
+        plot_id: { type: string }
+        geom_hash: { type: string, pattern: "^[a-f0-9]{64}$" }
+        data_source: { type: string, enum: [LIVE, CACHE, MOCK] }
+        class_pred:
+          type: [string, "null"]
+          enum: [HUTAN_ALAMI, KOPI_BERPELINDUNG, LAHAN_BARU_DIBUKA, NON_VEGETASI, null]
+        probs:
+          type: [object, "null"]
+          additionalProperties: { type: number }
+        confidence: { type: [number, "null"] }
+        features:
+          type: [object, "null"]
+          properties:
+            cos_sim: { type: [number, "null"] }
+            euclid_dist: { type: [number, "null"] }
+            coffee_p_base: { type: [number, "null"] }
+            coffee_p_cur: { type: [number, "null"] }
+        thumbs:
+          type: [object, "null"]
+          properties:
+            base_key: { type: [string, "null"] }
+            cur_key: { type: [string, "null"] }
+            bbox: { type: [array, "null"], items: { type: number } }
+        latency_ms: { type: integer }
+        error:
+          type: [string, "null"]
+          enum: [GEE_TIMEOUT, GEE_AUTH, NO_DATA_YEAR, GEOMETRY_INVALID, null]
+    VerifyResponse:
+      type: object
+      required: [request_id, model_version, results]
+      properties:
+        request_id: { type: string }
+        model_version: { type: string }
+        results:
+          type: array
+          items: { $ref: "#/components/schemas/VerifyResult" }
+```
+
+**Kode 5.2** — Cuplikan `shared/contracts/openapi.yaml` untuk layanan ai-service
 
 > Nilai contoh dalam skema hanya ilustrasi format, bukan hasil uji. Koordinat demo diisi tim dari set uji berlabel.
 
@@ -889,6 +872,8 @@ Jejak audit aktivitas sensitif.
 | **Waktu** | **Tindakan** | **Penanggung jawab** | **Selesai** |
 |----|----|----|----|
 | 31 Des 2026 siang | Bekukan kode (tag demo-day); deploy ke VPS + HTTPS; `POST /v1/warmup` untuk kebun demo; salin cache/ ke flashdisk; uji mode cache tanpa internet (gladi 2× ≤ 5 menit) | \[Isi Nama\] | ☐ |
+| T−2 jam | Jalankan test case P0 dari File 05; cek /health (gee=ok, model=loaded) | \[Isi Nama\] | ☐ |
+| T−1 jam | Uji mode cache dengan Wi-Fi dimatikan; siapkan laptop cadangan dan rekaman layar | \[Isi Nama\] | ☐ |
 | T−15 menit | Login, buka lot "Panen 2026/2027", tutup tab lain, zoom peta ke Gayo | \[Isi Nama\] | ☐ |
 
 **Tabel 6.1** — Daftar periksa persiapan
@@ -913,7 +898,7 @@ Jejak audit aktivitas sensitif.
 | 3 | 1:30–2:20 | Unggah CSV kasus Kuning | CSV overlap + lat/lon tertukar | Dua `GEOM_OVERLAP`, satu `GEOM_LATLON_SWAPPED`, saran perbaikan | Gunakan hasil impor yang sudah tersimpan |
 | 4 | 2:20–3:00 | Jalankan cek; buka kebun kasus Hijau | Kebun Hijau | Lampu Hijau, keyakinan, visual mirip \[9\] | Set AI_MODE=cache; label mode tampil |
 | 5 | 3:00–3:50 | Buka kebun kasus Merah | Kebun Merah | Lampu Merah, visual hutan → terbuka, instruksi cek lapangan | Mode cache atau mock |
-| 6 | 3:50–4:30 | Ekspor paket bukti kebun Hijau | Opsi default (hanya Hijau) | GeoJSON dan PDF terunduh; PDF satu halaman dengan SHA-256 | Tunjukkan paket yang dibuat saat gladi |
+| 6 | 3:50–4:30 | Ekspor paket bukti kebun Hijau | Opsi default (hanya Hijau) | GeoJSON dan PDF terunduh; PDF ringkas dengan SHA-256 | Tunjukkan paket yang dibuat saat gladi |
 | 7 | 4:30–5:00 | Tutup dengan metrik uji | Rekap File 05 | Angka \[Isi saat uji\] | Slide rekap |
 
 **Tabel 6.3** — Runbook demo langkah demi langkah

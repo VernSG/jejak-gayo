@@ -29,63 +29,37 @@ Riwayat Revisi (Revision History)
 | v0.1 | 15 Des 2026 | Draf awal dalam dokumen gabungan paket luaran | \[Isi Nama\] |
 | v0.2 | 15 Des 2026 | Dipecah menjadi file tersendiri | \[Isi Nama\] |
 | v1.0 | 15 Des 2026 | Pandangan C4 L1–L3, view runtime & deployment, 6 ADR formal, SBOM NTIA/SPDX, BoM format pengadaan | \[Isi Nama\] |
-| v1.1 | 15 Des 2026 | Keputusan lampu tunggal di Next.js, catatan pembaruan diagram C4, ADR-007..019, SBOM v1.1 (hapus leaflet-draw; tambah bcryptjs, lucide-react, tsx, dataset Sentinel-2 & Cloud Score+), catatan job in-process | Tim JEJAK GAYO |
+| v1.1 | 15 Des 2026 | Keputusan lampu tunggal di Next.js, diagram C4 dan urutan digambar ulang, ADR-007..020, SBOM v1.1 (hapus leaflet-draw; tambah bcryptjs, lucide-react, tsx, dataset Sentinel-2 & Cloud Score+), catatan job in-process | Tim JEJAK GAYO |
 
 Daftar Isi
 
-1\. Pendahuluan 3
-
-1.1 Tujuan dan ruang lingkup 3
-
-1.2 Pemangku kepentingan dan perhatian 3
-
-1.3 Sudut pandang arsitektur 3
-
-1.4 Tujuan mutu (quality goals) 4
-
-2\. Batasan dan Konteks 5
-
-2.1 Batasan 5
-
-2.2 Konteks bisnis 5
-
-3\. Pandangan Arsitektur Model C4 6
-
-3.1 Level 1 — System Context 6
-
-3.2 Level 2 — Container 6
-
-3.3 Level 3 — Component 8
-
-3.4 Pandangan runtime: cek satu lot 9
-
-3.5 Pandangan deployment dan keamanan 10
-
-4\. Architecture Decision Records 11
-
-4.1 ADR-001 — SQLite native dengan better-sqlite3, tanpa ORM 11
-
-4.2 ADR-002 — Validasi spasial dengan Turf.js di Next.js API 11
-
-4.3 ADR-003 — Microservice AI terpisah dengan Python FastAPI 11
-
-4.4 ADR-004 — Transfer learning AlphaEarth + FDP Coffee, klasifikasi XGBoost (pembanding Random Forest) 12
-
-4.5 ADR-005 — Offline-first dengan antrean IndexedDB dan kunci idempotensi 12
-
-4.6 ADR-006 — Mode cache dan mock untuk Demo Day 13
-
-5\. Software Bill of Materials (SBOM) 14
-
-5.1 Elemen minimum dan format 14
-
-5.2 Daftar komponen 15
-
-5.3 Cuplikan format SPDX 17
-
-5.4 Prosedur pembaruan SBOM 17
-
-6\. Bill of Materials Purwarupa 18
+- 1. Pendahuluan
+  - 1.1 Tujuan dan ruang lingkup
+  - 1.2 Pemangku kepentingan dan perhatian
+  - 1.3 Sudut pandang arsitektur
+  - 1.4 Tujuan mutu (quality goals)
+- 2. Batasan dan Konteks
+  - 2.1 Batasan
+  - 2.2 Konteks bisnis
+- 3. Pandangan Arsitektur Model C4
+  - 3.1 Level 1 — System Context
+  - 3.2 Level 2 — Container
+  - 3.3 Level 3 — Component
+  - 3.4 Pandangan runtime: cek satu lot
+  - 3.5 Pandangan deployment dan keamanan
+- 4. Architecture Decision Records
+  - 4.1 ADR-001 — SQLite native dengan better-sqlite3, tanpa ORM
+  - 4.2 ADR-002 — Validasi spasial dengan Turf.js di Next.js API
+  - 4.3 ADR-003 — Microservice AI terpisah dengan Python FastAPI
+  - 4.4 ADR-004 — Transfer learning AlphaEarth + FDP Coffee, klasifikasi XGBoost (pembanding Random Forest)
+  - 4.5 ADR-005 — Offline-first dengan antrean IndexedDB dan kunci idempotensi
+  - 4.6 ADR-006 — Mode cache dan mock untuk Demo Day
+- 5. Software Bill of Materials (SBOM)
+  - 5.1 Elemen minimum dan format
+  - 5.2 Daftar komponen
+  - 5.3 Cuplikan format SPDX
+  - 5.4 Prosedur pembaruan SBOM
+- 6. Bill of Materials Purwarupa
 
 # 1. Pendahuluan
 
@@ -154,7 +128,7 @@ Koperasi menyetor data lokasi kebun anggota kepada eksportir yang memasok pasar 
 
 ## 3.1 Level 1 — System Context
 
-<img src="media/e5e15b8b5bfe3994d658503a6850123fb396c737.png" title="C4 Level 1: konteks sistem JEJAK GAYO" style="width:4.03125in;height:3.70833in" alt="C4 Level 1: konteks sistem JEJAK GAYO" />
+<img src="media/04-c4-l1-konteks.png" title="C4 Level 1: konteks sistem JEJAK GAYO" style="width:4.03in;height:3.71in" alt="C4 Level 1: konteks sistem JEJAK GAYO" />
 
 **Gambar 3.1** — C4 Level 1: konteks sistem JEJAK GAYO
 
@@ -162,7 +136,7 @@ Dua pengguna langsung (pengurus dan petugas lapangan) berinteraksi dengan JEJAK 
 
 ## 3.2 Level 2 — Container
 
-<img src="media/9126dc4c3df41a9b1b1e2ae42f5f036ef4b07445.png" title="C4 Level 2: kontainer JEJAK GAYO" style="width:6.5in;height:2.4375in" alt="C4 Level 2: kontainer JEJAK GAYO" />
+<img src="media/04-c4-l2-kontainer.png" title="C4 Level 2: kontainer JEJAK GAYO" style="width:6.50in;height:2.06in" alt="C4 Level 2: kontainer JEJAK GAYO" />
 
 **Gambar 3.2** — C4 Level 2: kontainer JEJAK GAYO
 
@@ -179,14 +153,15 @@ Dua pengguna langsung (pengurus dan petugas lapangan) berinteraksi dengan JEJAK 
 
 ## 3.3 Level 3 — Component
 
-<img src="media/34af09da8b576b85c8583e54d7c2cde49ed7a722.png" title="C4 Level 3: komponen API Server (Next.js)" style="width:9.91667in;height:2.13542in" alt="C4 Level 3: komponen API Server (Next.js)" />
+<img src="media/04-c4-l3-api-server.png" title="C4 Level 3: komponen API Server (Next.js)" style="width:6.50in;height:1.20in" alt="C4 Level 3: komponen API Server (Next.js)" />
 
-<figure>
-<img src="media/b68f5ee485d37206423a29faaf871336efefb60a.png" title="C4 Level 3: komponen AI Service (FastAPI)" style="width:9.91667in;height:2.48958in" alt="C4 Level 3: komponen AI Service (FastAPI)" />
-<figcaption><p><strong>Gambar 3.3</strong> — C4 Level 3: komponen API Server (Next.js)</p></figcaption>
-</figure>
+**Gambar 3.3** — C4 Level 3: komponen API Server (Next.js)
 
-*Catatan v1.1: Diagram gambar C4 L2/L3 (Gambar 3.2–3.4) belum dirender ulang; **diagram perlu diperbarui** pada versi grafis berikutnya untuk memindahkan Decision Rules dari AI Service ke Next.js Decision Merger.*
+<img src="media/04-c4-l3-ai-service.png" title="C4 Level 3: komponen AI Service (FastAPI)" style="width:6.50in;height:2.26in" alt="C4 Level 3: komponen AI Service (FastAPI)" />
+
+**Gambar 3.4** — C4 Level 3: komponen AI Service (FastAPI)
+
+*Catatan v1.1: Gambar 3.2–3.5 sudah digambar ulang. Decision Merger di Next.js adalah satu-satunya penentu lampu. Sumber diagram: `docs/lomba/media/README.md`.*
 
 | **Kontainer** | **Komponen** | **Tanggung jawab** | **Lokasi kode** |
 |:---|:---|:---|:---|
@@ -195,21 +170,20 @@ Dua pengguna langsung (pengurus dan petugas lapangan) berinteraksi dengan JEJAK 
 | API Server | Schema Validator | Validasi badan permintaan; 422 bila gagal | web/lib/validation/schemas.ts |
 | API Server | Auto-Sanitizer | Aturan Turf.js; kode GEOM\_\* | web/lib/sanitizer/ |
 | API Server | AI Client | Batching, timeout, mode live/cache/mock | web/lib/ai/client.ts |
-| API Server | Decision Merger | Menggabungkan sanitasi + AI; teks saran Bahasa Indonesia | web/lib/decision/merge.ts |
+| API Server | Decision Merger | Satu-satunya penentu lampu: 11 aturan, ambang dari rules.ts; teks saran Bahasa Indonesia | web/lib/decision/merge.ts, web/config/rules.ts |
 | API Server | Evidence Generator | GeoJSON RFC 7946 (6 desimal), PDF, SHA-256 | web/lib/export/ |
 | API Server | Query Modules | Pernyataan SQL terparameterisasi | web/lib/db/queries/ |
 | AI Service | Endpoints + Key Guard | /v1/verify, /v1/warmup, /health; verifikasi X-Internal-Key | ai-service/app/main.py, security.py |
 | AI Service | GEE Client | Autentikasi Service Account; reduceRegions per batch | ai-service/app/gee_client.py |
-| AI Service | Feature Builder | E2020, E2025, ΔE, cosine, Euclidean, probabilitas kopi | ai-service/app/features.py |
-| AI Service | Model Loader | Memuat xgboost_gayo.pkl setelah cek SHA-256 | ai-service/app/model.py |
-| AI Service | Decision Rules | Ambang keyakinan 0,80 dan ambang perubahan | ai-service/app/decision.py |
+| AI Service | Feature Builder | 196 fitur netral tahun: e_base, e_cur, d, cos_sim, euclid_dist, coffee_p_base, coffee_p_cur | ai-service/app/features.py |
+| AI Service | Model Loader | Memuat xgboost_gayo.pkl setelah cek SHA-256 dan tahun; MODEL_SHA256 wajib diisi | ai-service/app/model.py |
 | AI Service | Cache & Mock | Cadangan saat GEE timeout; fixture demo | ai-service/app/cache.py, mock.py |
 
 **Tabel 3.2** — Tanggung jawab komponen
 
 ## 3.4 Pandangan runtime: cek satu lot
 
-<img src="media/3333beaec1287283b91be2bd00bd097f112d4503.png" title="Diagram urutan proses cek lot" style="width:6.5in;height:3.625in" alt="Diagram urutan proses cek lot" />
+<img src="media/04-urutan-cek.png" title="Diagram urutan proses cek lot" style="width:6.50in;height:3.81in" alt="Diagram urutan proses cek lot" />
 
 **Gambar 3.5** — Diagram urutan proses cek lot
 
@@ -309,7 +283,7 @@ Setiap ADR memakai format Konteks–Keputusan–Alasan–Konsekuensi. Status "Di
 |:---|:---|
 | **Status** | Diterima · 20 Des 2026 |
 | **Konteks** | Jaringan panggung dan kuota GEE tidak dapat dijamin. |
-| **Keputusan** | AI_MODE = live \| cache \| mock; hasil live selalu disimpan ke cache; UI wajib menampilkan label "MODE DEMO — DATA TERSIMPAN" bila bukan live. |
+| **Keputusan** | AI_MODE = live \| cache \| mock; hasil live selalu disimpan ke cache; UI wajib menampilkan label "MODE DEMO — DATA TERSIMPAN" untuk cache dan "MODE SIMULASI — DATA CONTOH" untuk mock (ADR-012). |
 | **Konsekuensi** | (+) demo tetap berjalan; (−) perlu disiplin warmup cache dan transparansi label. |
 
 **Tabel 4.6** — ADR-006: Mode cache dan mock untuk Demo Day
@@ -334,39 +308,39 @@ SBOM disusun mengikuti elemen data minimum NTIA (supplier, nama komponen, versi,
 
 | **Supplier** | **Component Name** | **Version** | **Unique ID (PURL)** | **SHA-256** | **Dependency Relationship** | **SPDX License ID** |
 |:---|:---|:---|:---|:---|:---|:---|
-| Vercel | next | \[Diisi dari lockfile\] | pkg:npm/next | \[Diisi saat build\] | web DEPENDS_ON | MIT |
-| Meta / komunitas | react, react-dom | \[Diisi dari lockfile\] | pkg:npm/react | \[Diisi saat build\] | web DEPENDS_ON | MIT |
-| WiseLibs | better-sqlite3 | \[Diisi dari lockfile\] | pkg:npm/better-sqlite3 | \[Diisi saat build\] | web DEPENDS_ON | MIT |
+| Vercel | next | 15.5.29 | pkg:npm/next | \[Diisi saat build\] | web DEPENDS_ON | MIT |
+| Meta / komunitas | react, react-dom | 19.3.1 | pkg:npm/react | \[Diisi saat build\] | web DEPENDS_ON | MIT |
+| WiseLibs | better-sqlite3 | 11.10.0 | pkg:npm/better-sqlite3 | \[Diisi saat build\] | web DEPENDS_ON | MIT |
 | SQLite Consortium | SQLite (tertanam di better-sqlite3) | \[Diisi dari lockfile\] | pkg:generic/sqlite | \[Diisi saat build\] | better-sqlite3 CONTAINS | blessing |
-| Turfjs | @turf/turf | \[Diisi dari lockfile\] | pkg:npm/%40turf/turf | \[Diisi saat build\] | web DEPENDS_ON | MIT |
-| geojson-rbush | geojson-rbush | \[Diisi dari lockfile\] | pkg:npm/geojson-rbush | \[Diisi saat build\] | web DEPENDS_ON | MIT |
-| Leaflet | leaflet | \[Diisi dari lockfile\] | pkg:npm/leaflet | \[Diisi saat build\] | web DEPENDS_ON | BSD-2-Clause |
-| Dustin Diaz / komunitas | bcryptjs | \[Diisi dari lockfile\] | pkg:npm/bcryptjs | \[Diisi saat build\] | web DEPENDS_ON | MIT |
-| Lucide contributors | lucide-react | \[Diisi dari lockfile\] | pkg:npm/lucide-react | \[Diisi saat build\] | web DEPENDS_ON | ISC |
-| Jake Archibald | idb | \[Diisi dari lockfile\] | pkg:npm/idb | \[Diisi saat build\] | web DEPENDS_ON | ISC |
-| Matt Holt | papaparse | \[Diisi dari lockfile\] | pkg:npm/papaparse | \[Diisi saat build\] | web DEPENDS_ON | MIT |
-| Devon Govett | pdfkit | \[Diisi dari lockfile\] | pkg:npm/pdfkit | \[Diisi saat build\] | web DEPENDS_ON | MIT |
-| Colin McDonnell | zod | \[Diisi dari lockfile\] | pkg:npm/zod | \[Diisi saat build\] | web DEPENDS_ON | MIT |
-| Microsoft | typescript | \[Diisi dari lockfile\] | pkg:npm/typescript | \[Diisi saat build\] | web DEV_DEPENDENCY_OF | Apache-2.0 |
-| Vitest | vitest | \[Diisi dari lockfile\] | pkg:npm/vitest | \[Diisi saat build\] | web DEV_DEPENDENCY_OF | MIT |
-| Sebastián Ramírez | fastapi | \[Diisi dari lockfile\] | pkg:pypi/fastapi | \[Diisi saat build\] | ai-service DEPENDS_ON | MIT |
-| Encode | uvicorn | \[Diisi dari lockfile\] | pkg:pypi/uvicorn | \[Diisi saat build\] | ai-service DEPENDS_ON | BSD-3-Clause |
-| Pydantic | pydantic, pydantic-settings | \[Diisi dari lockfile\] | pkg:pypi/pydantic | \[Diisi saat build\] | ai-service DEPENDS_ON | MIT |
-| Google | earthengine-api | \[Diisi dari lockfile\] | pkg:pypi/earthengine-api | \[Diisi saat build\] | ai-service DEPENDS_ON | Apache-2.0 |
-| XGBoost contributors | xgboost | \[Diisi dari lockfile\] | pkg:pypi/xgboost | \[Diisi saat build\] | ai-service DEPENDS_ON | Apache-2.0 |
-| scikit-learn developers | scikit-learn | \[Diisi dari lockfile\] | pkg:pypi/scikit-learn | \[Diisi saat build\] | ai-service DEPENDS_ON | BSD-3-Clause |
-| NumPy developers | numpy | \[Diisi dari lockfile\] | pkg:pypi/numpy | \[Diisi saat build\] | ai-service DEPENDS_ON | BSD-3-Clause |
-| pandas developers | pandas | \[Diisi dari lockfile\] | pkg:pypi/pandas | \[Diisi saat build\] | ai-service DEPENDS_ON | BSD-3-Clause |
-| joblib developers | joblib | \[Diisi dari lockfile\] | pkg:pypi/joblib | \[Diisi saat build\] | ai-service DEPENDS_ON | BSD-3-Clause |
-| Pillow contributors | pillow | \[Diisi dari lockfile\] | pkg:pypi/pillow | \[Diisi saat build\] | ai-service DEPENDS_ON | MIT-CMU |
-| PSF | requests | \[Diisi dari lockfile\] | pkg:pypi/requests | \[Diisi saat build\] | ai-service DEPENDS_ON | Apache-2.0 |
-| YAML community | pyyaml | \[Diisi dari lockfile\] | pkg:pypi/pyyaml | \[Diisi saat build\] | ai-service DEPENDS_ON | MIT |
+| Turfjs | @turf/turf | 7.5.1 | pkg:npm/%40turf/turf | \[Diisi saat build\] | web DEPENDS_ON | MIT |
+| geojson-rbush | geojson-rbush | 1.2.0 | pkg:npm/geojson-rbush | \[Diisi saat build\] | web DEPENDS_ON | MIT |
+| Leaflet | leaflet | 1.9.4 | pkg:npm/leaflet | \[Diisi saat build\] | web DEPENDS_ON | BSD-2-Clause |
+| Dustin Diaz / komunitas | bcryptjs | 2.4.3 | pkg:npm/bcryptjs | \[Diisi saat build\] | web DEPENDS_ON | MIT |
+| Lucide contributors | lucide-react | 0.469.0 | pkg:npm/lucide-react | \[Diisi saat build\] | web DEPENDS_ON | ISC |
+| Jake Archibald | idb | 8.0.4 | pkg:npm/idb | \[Diisi saat build\] | web DEPENDS_ON | ISC |
+| Matt Holt | papaparse | 5.7.2 | pkg:npm/papaparse | \[Diisi saat build\] | web DEPENDS_ON | MIT |
+| Devon Govett | pdfkit | 0.15.2 | pkg:npm/pdfkit | \[Diisi saat build\] | web DEPENDS_ON | MIT |
+| Colin McDonnell | zod | 3.25.76 | pkg:npm/zod | \[Diisi saat build\] | web DEPENDS_ON | MIT |
+| Microsoft | typescript | 5.9.3 | pkg:npm/typescript | \[Diisi saat build\] | web DEV_DEPENDENCY_OF | Apache-2.0 |
+| Vitest | vitest | 2.1.9 | pkg:npm/vitest | \[Diisi saat build\] | web DEV_DEPENDENCY_OF | MIT |
+| Sebastián Ramírez | fastapi | 0.115.6 | pkg:pypi/fastapi | \[Diisi saat build\] | ai-service DEPENDS_ON | MIT |
+| Encode | uvicorn | 0.34.0 | pkg:pypi/uvicorn | \[Diisi saat build\] | ai-service DEPENDS_ON | BSD-3-Clause |
+| Pydantic | pydantic, pydantic-settings | 2.10.4, 2.7.1 | pkg:pypi/pydantic | \[Diisi saat build\] | ai-service DEPENDS_ON | MIT |
+| Google | earthengine-api | 1.4.4 | pkg:pypi/earthengine-api | \[Diisi saat build\] | ai-service DEPENDS_ON | Apache-2.0 |
+| XGBoost contributors | xgboost | 2.1.4 | pkg:pypi/xgboost | \[Diisi saat build\] | ai-service DEPENDS_ON | Apache-2.0 |
+| scikit-learn developers | scikit-learn | 1.6.0 | pkg:pypi/scikit-learn | \[Diisi saat build\] | ai-service DEPENDS_ON | BSD-3-Clause |
+| NumPy developers | numpy | 2.2.1 | pkg:pypi/numpy | \[Diisi saat build\] | ai-service DEPENDS_ON | BSD-3-Clause |
+| pandas developers | pandas | 2.2.3 | pkg:pypi/pandas | \[Diisi saat build\] | ai-service DEPENDS_ON | BSD-3-Clause |
+| joblib developers | joblib | 1.4.2 | pkg:pypi/joblib | \[Diisi saat build\] | ai-service DEPENDS_ON | BSD-3-Clause |
+| Pillow contributors | pillow | 11.1.0 | pkg:pypi/pillow | \[Diisi saat build\] | ai-service DEPENDS_ON | MIT-CMU |
+| PSF | requests | 2.32.3 | pkg:pypi/requests | \[Diisi saat build\] | ai-service DEPENDS_ON | Apache-2.0 |
+| YAML community | pyyaml | 6.0.2 | pkg:pypi/pyyaml | \[Diisi saat build\] | ai-service DEPENDS_ON | MIT |
 | FAO Open Foris | openforis-whisp \[16\] | \[Diisi dari lockfile\] | pkg:pypi/openforis-whisp | \[Diisi saat build\] | training DEPENDS_ON (benchmark) | NOASSERTION — cek PyPI |
-| Google | AlphaEarth Satellite Embedding \[12\] | \[Diisi dari lockfile\] | GOOGLE/SATELLITE_EMBEDDING/V1/ANNUAL | \[Diisi saat build\] | ai-service DATA_FILE_OF | NOASSERTION — cek syarat \[12\] |
-| Forest Data Partnership | Coffee Probability Model 2026a \[13\] | \[Diisi dari lockfile\] | projects/forestdatapartnership/…/coffee | \[Diisi saat build\] | ai-service DATA_FILE_OF | NOASSERTION — cek syarat \[13\] |
-| Copernicus / ESA | Sentinel-2 SR Harmonized \[19\] | \[Diisi dari lockfile\] | COPERNICUS/S2_SR_HARMONIZED | \[Diisi saat build\] | ai-service DATA_FILE_OF | Terbuka Copernicus |
-| Google | Cloud Score+ S2 Harmonized \[20\] | \[Diisi dari lockfile\] | GOOGLE/CLOUD_SCORE_PLUS/V1/S2_HARMONIZED | \[Diisi saat build\] | ai-service DATA_FILE_OF | Apache-2.0 |
-| OpenStreetMap contributors | OSM tiles (data) | \[Diisi dari lockfile\] | https://tile.openstreetmap.org | \[Diisi saat build\] | web USES (runtime) | ODbL-1.0 (atribusi wajib) |
+| Google | AlphaEarth Satellite Embedding \[12\] | Tidak berversi (dataset/layanan) | GOOGLE/SATELLITE_EMBEDDING/V1/ANNUAL | \[Diisi saat build\] | ai-service DATA_FILE_OF | NOASSERTION — cek syarat \[12\] |
+| Forest Data Partnership | Coffee Probability Model 2026a \[13\] | Tidak berversi (dataset/layanan) | projects/forestdatapartnership/…/coffee | \[Diisi saat build\] | ai-service DATA_FILE_OF | NOASSERTION — cek syarat \[13\] |
+| Copernicus / ESA | Sentinel-2 SR Harmonized \[19\] | Tidak berversi (dataset/layanan) | COPERNICUS/S2_SR_HARMONIZED | \[Diisi saat build\] | ai-service DATA_FILE_OF | Terbuka Copernicus |
+| Google | Cloud Score+ S2 Harmonized \[20\] | Tidak berversi (dataset/layanan) | GOOGLE/CLOUD_SCORE_PLUS/V1/S2_HARMONIZED | \[Diisi saat build\] | ai-service DATA_FILE_OF | Apache-2.0 |
+| OpenStreetMap contributors | OSM tiles (data) | Tidak berversi (dataset/layanan) | https://tile.openstreetmap.org | \[Diisi saat build\] | web USES (runtime) | ODbL-1.0 (atribusi wajib) |
 | Tim \[Isi Nama Tim\] | xgboost_gayo.pkl (artefak model) | \[Isi versi model\] | pkg:generic/jejak-gayo/xgboost_gayo | \[Diisi saat build\] | ai-service DATA_FILE_OF | \[Isi lisensi tim\] |
 
 **Tabel 5.2** — SBOM komponen tingkat atas (NTIA Minimum Elements + SPDX License ID)

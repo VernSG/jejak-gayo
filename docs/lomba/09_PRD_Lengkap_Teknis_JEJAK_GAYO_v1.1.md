@@ -25,7 +25,7 @@
 | v0.1 | 15 Des 2026 | Draf awal dalam paket luaran gabungan | [Isi Nama] |
 | v0.2 | 15 Des 2026 | Dipecah menjadi file Markdown tersendiri | [Isi Nama] |
 | v1.0 | 15 Des 2026 | Struktur ISO 29148: MoSCoW, journey, Gherkin per FR, NFR ISO 25010, state UI, OpenAPI 3.1, RTM | [Isi Nama] |
-| v1.1 | 15 Des 2026 | Penyelarasan K-01..K-18: WALK, lot_id lapangan, GEOM_LATLON_SWAPPED, tahun terkonfigurasi, Sentinel-2 RGB, label CACHE/MOCK, geom_hash, merge.ts tunggal, rules.ts, check_runs, manajemen persetujuan & name_consent, login lockout, ADR-007..019 | Tim JEJAK GAYO |
+| v1.1 | 15 Des 2026 | Penyelarasan K-01..K-18 dan penyamaan Bab 7–11 dengan kode: WALK, lot_id lapangan, GEOM_LATLON_SWAPPED, tahun terkonfigurasi, Sentinel-2 RGB, label CACHE/MOCK, geom_hash, merge.ts tunggal, rules.ts, check_runs, manajemen persetujuan & name_consent, login lockout, ADR-007..019 | Tim JEJAK GAYO |
 
 **Daftar isi**
 
@@ -79,7 +79,7 @@ Pengurus koperasi kopi di Aceh Tengah dan Bener Meriah wajib membuktikan bahwa k
 | **Must** | Auto-Sanitizer Turf.js; gerbang sebelum AI | FR-06, FR-07 |
 | **Must** | AI Verifier (AlphaEarth [12] + FDP Coffee [13] + XGBoost); integritas model; lampu + saran | FR-08 … FR-12 |
 | **Must** | Paket bukti GeoJSON + PDF; mode live/cache/mock; persetujuan petani; akses per koperasi; ringkasan lot | FR-13, FR-15, FR-16, FR-18, FR-20 |
-| **Should** | Visual 2020 vs 2025; jejak audit; warmup cache; service worker app shell `/lapangan` | FR-14, FR-17, FR-19, NFR-01 |
+| **Should** | Visual 2020 vs saat ini; jejak audit; warmup cache; service worker app shell `/lapangan` | FR-14, FR-17, FR-19, NFR-01 |
 | **Could** | Uji GNSS eksternal; penggeser opasitas before/after; tombol "tandai sudah dicek lapangan"; ekspor CSV pendamping | — |
 | **Won't (MVP)** | Pembukuan/transaksi/stok gudang (bukan pengganti ERP); kirim otomatis ke sistem informasi UE; cek legalitas lahan; multi-tenant penuh/SSO; aplikasi native; pelatihan ulang model dari UI; komoditas selain kopi; citra komersial berbayar; notifikasi WhatsApp/SMS; cek AI saat offline | — |
 
@@ -100,7 +100,7 @@ Pengurus koperasi kopi di Aceh Tengah dan Bener Meriah wajib membuktikan bahwa k
 | 1 | Membuat lot "Panen 2026/2027" | Dashboard | Lot DRAFT | — |
 | 2 | Mengunggah CSV daftar kebun | Input → Unggah file | Ringkasan diterima/ditolak + galat per baris | Format kolom |
 | 3 | Menjalankan cek | Dashboard | Progres x/n; status per kebun | GEE lambat → label mode |
-| 4 | Membuka kebun Kuning/Merah | Panel detail | Saran aksi + visual 2020 vs 2025 | Menjelaskan Merah ke petani |
+| 4 | Membuka kebun Kuning/Merah | Panel detail | Saran aksi + visual 2020 vs saat ini | Menjelaskan Merah ke petani |
 | 5 | Memperbaiki data / menjadwalkan cek lapangan | Input / catatan | Cek ulang kebun | — |
 | 6 | Mengekspor paket bukti | Modal ekspor | GeoJSON + PDF + SHA-256 | Persetujuan petani belum lengkap |
 
@@ -127,7 +127,7 @@ Pengurus koperasi kopi di Aceh Tengah dan Bener Meriah wajib membuktikan bahwa k
 | FR-07 | Gerbang sebelum AI | Must | Sistem tidak boleh mengirim kebun dengan galat ERROR ke AI Service. |
 | FR-08 | Panggilan AI | Must | Sistem harus memanggil `/v1/verify` per batch `AI_BATCH_SIZE` dengan header `X-Internal-Key`. |
 | FR-09 | Fitur satelit | Must | AI Service harus menghitung fitur netral tahun (`e_base_*`, `e_cur_*`, `d_*`, `cos_sim`, `euclid_dist`, `coffee_p_base`, `coffee_p_cur`) dengan baseline 2020, embedding 2025 (fallback 2024), dan FDP Coffee 2020 vs 2024 [12], [13]; UI/PDF menyatakan pembukaan setelah tahun terakhir tidak terdeteksi. |
-| FR-10 | Integritas model | Must | AI Service boleh start tanpa file model (`model=missing`, live → 503 `MODEL_NOT_LOADED`), tetapi harus menolak start bila file model ada dan SHA-256 tidak cocok (`MODEL_HASH_MISMATCH`) atau `years` model ≠ konfigurasi (`MODEL_YEARS_MISMATCH`). |
+| FR-10 | Integritas model | Must | AI Service boleh start tanpa file model (`model=missing`, live → 503 `MODEL_NOT_LOADED`), tetapi harus menolak start bila file model ada dan `MODEL_SHA256` kosong (`MODEL_HASH_MISSING`), SHA-256 tidak cocok (`MODEL_HASH_MISMATCH`), atau `years` model ≠ konfigurasi (`MODEL_YEARS_MISMATCH`). |
 | FR-11 | Lampu lalu lintas | Must | Keputusan lampu tunggal di `web/lib/decision/merge.ts` (11 aturan berurutan); selama `COS_CHANGE_MIN` kosong, `KOPI_BERPELINDUNG` menjadi Kuning `THRESHOLD_UNCALIBRATED` (tidak ada Hijau). |
 | FR-12 | Teks saran Indonesia | Must | Sistem harus memetakan setiap `reason_code` ke satu kalimat saran di `messages.id.ts`. |
 | FR-13 | Paket bukti | Must | Sistem harus menghasilkan GeoJSON RFC 7946 (6 desimal [1]) dan PDF ringkas, menyimpannya di `EVIDENCE_DIR`, dan mencatat SHA-256. |
@@ -205,7 +205,7 @@ Feature: Ambil titik GPS
 ### FR-04 — Poligon untuk kebun ≥ 4 ha
 
 - **Kebutuhan:** Sistem harus mewajibkan poligon untuk kebun dengan luas deklarasi ≥ 4 ha (EUDR mensyaratkan poligon untuk > 4 ha [1]; ≥ 4 ha dipakai sebagai margin aman).
-- **User story:** Sebagai petugas, saya ingin menggambar batas kebun yang luas.
+- **User story:** Sebagai petugas, saya ingin merekam batas kebun yang luas dengan berjalan keliling.
 - **Prioritas:** Must
 
 ```gherkin
@@ -299,7 +299,7 @@ Feature: Panggilan AI
 
 ### FR-09 — Fitur satelit
 
-- **Kebutuhan:** AI Service harus menghitung E2020, E2025 [12], ΔE, cosine similarity, Euclidean distance, dan probabilitas kopi 2020/2025 [13].
+- **Kebutuhan:** AI Service harus menghitung fitur netral tahun (`e_base_*`, `e_cur_*`, `d_*`, `cos_sim`, `euclid_dist`, `coffee_p_base`, `coffee_p_cur`) dari dataset [12] dan [13] dengan tahun dari konfigurasi.
 - **User story:** Sebagai pengembang AI, saya ingin fitur perubahan yang konsisten antara pelatihan dan inferensi.
 - **Prioritas:** Must
 
@@ -314,7 +314,7 @@ Feature: Fitur satelit
 
 ### FR-10 — Integritas model
 
-- **Kebutuhan:** AI Service harus menolak start bila SHA-256 `xgboost_gayo.pkl` tidak cocok dengan `MODEL_SHA256`.
+- **Kebutuhan:** AI Service boleh start tanpa berkas model. Bila berkas ada, AI Service harus menolak start saat `MODEL_SHA256` kosong (`MODEL_HASH_MISSING`), hash berbeda (`MODEL_HASH_MISMATCH`), atau tahun berbeda (`MODEL_YEARS_MISMATCH`).
 - **User story:** Sebagai tim, saya ingin model yang dipakai demo adalah model yang diuji.
 - **Prioritas:** Must
 
@@ -379,14 +379,14 @@ Feature: Paket bukti
     And PDF memuat SHA-256 file GeoJSON
 ```
 
-### FR-14 — Visual 2020 vs 2025
+### FR-14 — Visual 2020 vs saat ini
 
-- **Kebutuhan:** Sistem harus menampilkan thumbnail 2020 dan 2025 per kebun dari cache AI Service.
+- **Kebutuhan:** Sistem harus menampilkan komposit RGB Sentinel-2 [19], [20] tahun baseline dan tahun saat ini per kebun, dengan garis batas kebun.
 - **User story:** Sebagai pengurus, saya ingin menunjukkan kepada petani mengapa kebunnya Merah.
 - **Prioritas:** Should
 
 ```gherkin
-Feature: Visual 2020 vs 2025
+Feature: Visual 2020 vs saat ini
 
   Scenario: Thumbnail gagal dimuat
     Given thumbnail belum tersedia
@@ -516,7 +516,7 @@ Feature: Ringkasan lot
 | ADR-004 | AlphaEarth [12] + FDP Coffee [13] → fitur ΔE/cosine/Euclidean → XGBoost (vs Random Forest) | Ringan dan dapat diuji; label awal perlu validasi lapangan [6] |
 | ADR-005 | Offline-first IndexedDB + `client_uuid` idempoten | 0 data hilang; AI tetap butuh server |
 | ADR-006 | Mode cache/mock berlabel untuk Demo Day | Demo tahan gangguan; wajib transparansi label |
-| ADR-007..019 | Keputusan v1.1: tahun netral, manajemen persetujuan & `name_consent`, `lot_id` lapangan, mode WALK, visual Sentinel-2, label CACHE vs MOCK, `geom_hash` tunggal & mock ganda, keputusan tunggal `merge.ts` + `rules.ts`, `check_runs`, `GEOM_LATLON_SWAPPED`, login `bcryptjs` + lockout, aturan ekspor/impor, SW native & sesi HMAC | Arsitektur v1.1 konsisten end-to-end; rincian di `docs/decisions/` |
+| ADR-007..020 | Keputusan v1.1: tahun netral, manajemen persetujuan & `name_consent`, `lot_id` lapangan, mode WALK, visual Sentinel-2, label CACHE vs MOCK, `geom_hash` tunggal & mock ganda, keputusan tunggal `merge.ts` + `rules.ts`, `check_runs`, `GEOM_LATLON_SWAPPED`, login `bcryptjs` + lockout, aturan ekspor/impor, SW native & sesi HMAC, status akses lintas koperasi | Arsitektur v1.1 konsisten end-to-end; rincian di `docs/decisions/` |
 
 ### 6.2 System boundaries
 
@@ -559,9 +559,9 @@ Tata letak desktop memakai sidebar kiri (Lot, Input, Peta, Ekspor) dan konten ka
 **Layar 2 — Input/Unggah (`/lots/[id]/input`) dan Lapangan (`/lapangan`).**
 
 - Tab "Unggah file": zona seret-lepas CSV/GeoJSON, tautan unduh template CSV, pratinjau 10 baris pertama, tombol "Impor", hasil impor (diterima/ditolak + daftar galat per baris).
-- Tab "Ambil di kebun" (mobile-first): pilih anggota (pencarian), input luas deklarasi, tombol besar "Ambil titik GPS" (untuk < 4 ha) atau "Gambar batas kebun" (≥ 4 ha), tampilan lat/lon/akurasi, tombol "Simpan".
+- Tab "Ambil di kebun" (mobile-first): pilih anggota (pencarian), input luas deklarasi, tombol besar "Ambil titik GPS" (untuk < 4 ha) atau "Mulai jalan keliling (WALK)" (≥ 4 ha), tampilan lat/lon/akurasi, tombol "Simpan".
 - Lencana status jaringan (Online/Offline) + "N menunggu sinkron" + tombol "Sinkron sekarang"; daftar antrean bisa dibuka.
-- Komponen: `FileDropzone`, `CsvPreviewTable`, `ImportResultList`, `MemberPicker`, `AreaInput`, `GpsCaptureButton`, `PolygonDrawMap`, `NetworkBadge`, `SyncQueueDrawer`.
+- Komponen: `FileDropzone`, `CsvPreviewTable`, `ImportResultList`, `MemberPicker`, `AreaInput`, `GpsCaptureButton`, `WalkRecorder`, `NetworkBadge`, `SyncQueueDrawer`.
 
 **Layar 3 — Peta Interaktif Lampu Lalu Lintas (`/lots/[id]/map`).**
 
@@ -571,12 +571,12 @@ Tata letak desktop memakai sidebar kiri (Lot, Input, Peta, Ekspor) dan konten ka
 - Kebun tumpang tindih ditampilkan dengan garis putus-putus dan area irisan diarsir.
 - Komponen: `LotMap`, `PlotLayer`, `OverlapLayer`, `MapLegend`, `MapFilterPanel`, `PlotPopup`.
 
-**Layar 4 — Panel Detail Kebun & Visual 2020 vs 2025/2026 (drawer kanan).**
+**Layar 4 — Panel Detail Kebun & Visual 2020 vs Saat Ini (drawer kanan).**
 
 - Identitas: kode kebun, petani, desa, mode, luas deklarasi vs luas hitung, akurasi GPS.
 - Status besar (lampu + label) dan saran aksi; daftar isu sanitasi bila ada.
-- Dua gambar berdampingan berlabel "2020" dan "2025" dengan garis batas kebun; penggeser opasitas opsional (P2).
-- Rincian AI (bisa dilipat): kelas prediksi, probabilitas 4 kelas (bar horizontal), keyakinan, cosine, Euclidean, probabilitas kopi 2020/2025, `model_version`, `data_source`.
+- Dua gambar berdampingan berlabel tahun data run (contoh: 2020 dan 2025) dengan garis batas kebun; penggeser opasitas opsional (P2).
+- Rincian AI (bisa dilipat): kelas prediksi, probabilitas 4 kelas (bar horizontal), keyakinan, cosine, Euclidean, probabilitas kopi baseline/saat ini, `model_version`, `data_source`.
 - Tombol: "Tandai sudah dicek lapangan" (P2, catatan teks), "Cek ulang kebun ini".
 - Komponen: `PlotDetailDrawer`, `TrafficLightBadge`, `ActionAdvice`, `IssueList`, `BeforeAfterCompare`, `ClassProbabilityBars`, `AiDetailsAccordion`.
 
@@ -594,7 +594,7 @@ Tata letak desktop memakai sidebar kiri (Lot, Input, Peta, Ekspor) dan konten ka
 | Dashboard lot | Ilustrasi + "Belum ada kebun. Unggah CSV atau catat di kebun." | Skeleton kartu + tabel; bilah progres saat run | Banner "N entri lapangan belum tersinkron" | Banner merah + `request_id`; tombol coba lagi | Kartu Hijau/Kuning/Merah + tabel terurut Merah→Hijau |
 | Input / Lapangan | Form kosong + tautan template CSV | Spinner "Mengambil lokasi…" / "Mengimpor…" | Lencana "Tersimpan di perangkat · N menunggu sinkron" | Pesan per baris/field (kode GEOM_*, izin lokasi ditolak) | Toast "Kebun tersimpan" / ringkasan impor |
 | Peta lampu | "Tidak ada kebun untuk filter ini" | Ubin peta + penanda abu-abu | Penanda bergaris untuk entri lokal belum sinkron | "Peta dasar tidak termuat" (data tetap tampil) | Penanda/poligon berwarna lampu + legenda |
-| Panel detail | "Kebun belum dicek" | Skeleton gambar 2020/2025 | Catatan "Belum tersinkron — cek AI menunggu" | "Gambar belum tersedia"; galat AI per kebun | Lampu besar + saran + visual + rincian AI |
+| Panel detail | "Kebun belum dicek" | Skeleton gambar | Catatan "Belum tersinkron — cek AI menunggu" | "Gambar belum tersedia"; galat AI per kebun | Lampu besar + saran + visual + rincian AI |
 | Modal ekspor | "Belum ada kebun Hijau untuk diekspor" | "Membuat paket…" | Tombol nonaktif: "Ekspor butuh koneksi" | 422: daftar kebun dikecualikan + alasan | Dua kartu unduh + SHA-256 |
 
 ### 7.3 Transisi status kebun
@@ -634,9 +634,13 @@ stateDiagram-v2
 
 ### 8.1 Skema SQLite (DDL, tanpa ORM)
 
+DDL berikut sama dengan berkas migrasi di `web/lib/db/migrations/`. PRAGMA (`journal_mode = WAL`, `foreign_keys = ON`, `busy_timeout = 5000`) diset di `connection.ts`, bukan di berkas migrasi, karena migrasi berjalan dalam transaksi.
+
 ```sql
-PRAGMA foreign_keys = ON;
-PRAGMA journal_mode = WAL;
+-- 001_init.sql
+-- Migrasi 001: Skema awal JEJAK GAYO v1.1
+-- Catatan (K-16): Tidak ada PRAGMA di sini karena WAL tidak dapat diubah di dalam transaksi.
+-- PRAGMA foreign_keys, journal_mode=WAL, busy_timeout dijalankan di web/lib/db/connection.ts.
 
 CREATE TABLE IF NOT EXISTS schema_migrations (
   version     INTEGER PRIMARY KEY,
@@ -645,18 +649,23 @@ CREATE TABLE IF NOT EXISTS schema_migrations (
 
 CREATE TABLE IF NOT EXISTS cooperatives (
   id          TEXT PRIMARY KEY,
+  code        TEXT NOT NULL UNIQUE,
   name        TEXT NOT NULL,
   district    TEXT NOT NULL CHECK (district IN ('ACEH_TENGAH','BENER_MERIAH')),
   created_at  TEXT NOT NULL DEFAULT (datetime('now'))
 );
 
 CREATE TABLE IF NOT EXISTS users (
-  id              TEXT PRIMARY KEY,
-  cooperative_id  TEXT NOT NULL REFERENCES cooperatives(id),
-  display_name    TEXT NOT NULL,
-  role            TEXT NOT NULL CHECK (role IN ('PENGURUS','PETUGAS')),
-  pin_hash        TEXT NOT NULL,
-  created_at      TEXT NOT NULL DEFAULT (datetime('now'))
+  id               TEXT PRIMARY KEY,
+  cooperative_id   TEXT NOT NULL REFERENCES cooperatives(id),
+  username         TEXT NOT NULL,
+  display_name     TEXT NOT NULL,
+  role             TEXT NOT NULL CHECK (role IN ('PENGURUS','PETUGAS')),
+  pin_hash         TEXT NOT NULL,
+  failed_pin_count INTEGER NOT NULL DEFAULT 0,
+  locked_until     TEXT,
+  created_at       TEXT NOT NULL DEFAULT (datetime('now')),
+  UNIQUE (cooperative_id, username)
 );
 
 CREATE TABLE IF NOT EXISTS farmers (
@@ -667,6 +676,7 @@ CREATE TABLE IF NOT EXISTS farmers (
   village         TEXT,
   consent_status  TEXT NOT NULL DEFAULT 'PENDING'
                   CHECK (consent_status IN ('PENDING','GRANTED','REVOKED')),
+  name_consent    INTEGER NOT NULL DEFAULT 0 CHECK (name_consent IN (0,1)),
   consent_at      TEXT,
   created_at      TEXT NOT NULL DEFAULT (datetime('now')),
   UNIQUE (cooperative_id, member_code)
@@ -677,25 +687,28 @@ CREATE TABLE IF NOT EXISTS plots (
   farmer_id         TEXT NOT NULL REFERENCES farmers(id) ON DELETE CASCADE,
   plot_code         TEXT NOT NULL,
   input_mode        TEXT NOT NULL CHECK (input_mode IN ('POINT','POLYGON')),
-  source            TEXT NOT NULL CHECK (source IN ('CSV','GEOJSON','GPS','DRAW')),
-  geometry_geojson  TEXT NOT NULL,          -- RFC 7946, WGS84
+  source            TEXT NOT NULL CHECK (source IN ('CSV','GEOJSON','GPS','WALK')),
+  geometry_geojson  TEXT NOT NULL,
+  geom_hash         TEXT NOT NULL,
   centroid_lat      REAL NOT NULL,
   centroid_lon      REAL NOT NULL,
   declared_area_ha  REAL,
-  computed_area_ha  REAL,                   -- NULL untuk POINT
+  computed_area_ha  REAL,
   gps_accuracy_m    REAL,
-  client_uuid       TEXT UNIQUE,            -- idempotensi sinkron offline
+  capture_meta_json TEXT,
+  client_uuid       TEXT UNIQUE,
   created_at        TEXT NOT NULL DEFAULT (datetime('now')),
   updated_at        TEXT NOT NULL DEFAULT (datetime('now')),
   UNIQUE (farmer_id, plot_code)
 );
 CREATE INDEX IF NOT EXISTS idx_plots_centroid ON plots(centroid_lat, centroid_lon);
+CREATE INDEX IF NOT EXISTS idx_plots_geom_hash ON plots(geom_hash);
 
 CREATE TABLE IF NOT EXISTS lots (
   id              TEXT PRIMARY KEY,
   cooperative_id  TEXT NOT NULL REFERENCES cooperatives(id),
   lot_code        TEXT NOT NULL,
-  harvest_season  TEXT NOT NULL,            -- contoh: '2026/2027'
+  harvest_season  TEXT NOT NULL,
   status          TEXT NOT NULL DEFAULT 'DRAFT'
                   CHECK (status IN ('DRAFT','CHECKING','READY','NEEDS_ACTION')),
   created_at      TEXT NOT NULL DEFAULT (datetime('now')),
@@ -708,21 +721,41 @@ CREATE TABLE IF NOT EXISTS lot_plots (
   PRIMARY KEY (lot_id, plot_id)
 );
 
+CREATE TABLE IF NOT EXISTS check_runs (
+  id              TEXT PRIMARY KEY,
+  lot_id          TEXT NOT NULL REFERENCES lots(id) ON DELETE CASCADE,
+  state           TEXT NOT NULL CHECK (state IN ('RUNNING','DONE','FAILED')),
+  mode            TEXT NOT NULL CHECK (mode IN ('live','cache','mock')),
+  baseline_year   INTEGER NOT NULL,
+  embedding_year  INTEGER NOT NULL,
+  coffee_year     INTEGER NOT NULL,
+  model_version   TEXT,
+  total           INTEGER NOT NULL DEFAULT 0,
+  done            INTEGER NOT NULL DEFAULT 0,
+  error_code      TEXT,
+  started_by      TEXT NOT NULL REFERENCES users(id),
+  started_at      TEXT NOT NULL DEFAULT (datetime('now')),
+  finished_at     TEXT
+);
+CREATE UNIQUE INDEX IF NOT EXISTS uq_one_running_per_lot
+  ON check_runs(lot_id) WHERE state = 'RUNNING';
+
 CREATE TABLE IF NOT EXISTS sanitizer_issues (
   id          INTEGER PRIMARY KEY AUTOINCREMENT,
   plot_id     TEXT NOT NULL REFERENCES plots(id) ON DELETE CASCADE,
-  run_id      TEXT NOT NULL,
-  code        TEXT NOT NULL,              -- contoh: GEOM_OVERLAP
+  run_id      TEXT NOT NULL REFERENCES check_runs(id) ON DELETE CASCADE,
+  code        TEXT NOT NULL,
   severity    TEXT NOT NULL CHECK (severity IN ('ERROR','WARNING')),
   detail_json TEXT NOT NULL,
   created_at  TEXT NOT NULL DEFAULT (datetime('now'))
 );
+CREATE INDEX IF NOT EXISTS idx_sanitizer_plot_run ON sanitizer_issues(plot_id, run_id);
 
 CREATE TABLE IF NOT EXISTS checks (
   id             TEXT PRIMARY KEY,
   plot_id        TEXT NOT NULL REFERENCES plots(id) ON DELETE CASCADE,
-  lot_id         TEXT REFERENCES lots(id),
-  run_id         TEXT NOT NULL,
+  lot_id         TEXT REFERENCES lots(id) ON DELETE CASCADE,
+  run_id         TEXT NOT NULL REFERENCES check_runs(id) ON DELETE CASCADE,
   state          TEXT NOT NULL CHECK (state IN ('PENDING','DONE','FAILED')),
   light          TEXT CHECK (light IN ('GREEN','YELLOW','RED')),
   reason_code    TEXT,
@@ -732,12 +765,12 @@ CREATE TABLE IF NOT EXISTS checks (
   confidence     REAL,
   cos_sim        REAL,
   euclid_dist    REAL,
-  coffee_p2020   REAL,
-  coffee_p2025   REAL,
+  coffee_p_base  REAL,
+  coffee_p_cur   REAL,
   model_version  TEXT,
   data_source    TEXT CHECK (data_source IN ('LIVE','CACHE','MOCK')),
-  thumb_2020     TEXT,
-  thumb_2025     TEXT,
+  thumb_base_key TEXT,
+  thumb_cur_key  TEXT,
   latency_ms     INTEGER,
   created_at     TEXT NOT NULL DEFAULT (datetime('now'))
 );
@@ -745,12 +778,13 @@ CREATE INDEX IF NOT EXISTS idx_checks_lot ON checks(lot_id, run_id);
 
 CREATE TABLE IF NOT EXISTS evidence_packages (
   id              TEXT PRIMARY KEY,
-  lot_id          TEXT NOT NULL REFERENCES lots(id),
-  run_id          TEXT NOT NULL,
+  lot_id          TEXT NOT NULL REFERENCES lots(id) ON DELETE CASCADE,
+  run_id          TEXT NOT NULL REFERENCES check_runs(id) ON DELETE CASCADE,
   geojson_path    TEXT NOT NULL,
   pdf_path        TEXT NOT NULL,
   sha256_geojson  TEXT NOT NULL,
   sha256_pdf      TEXT NOT NULL,
+  is_simulation   INTEGER NOT NULL DEFAULT 0 CHECK (is_simulation IN (0,1)),
   created_by      TEXT NOT NULL REFERENCES users(id),
   created_at      TEXT NOT NULL DEFAULT (datetime('now'))
 );
@@ -758,131 +792,66 @@ CREATE TABLE IF NOT EXISTS evidence_packages (
 CREATE TABLE IF NOT EXISTS audit_log (
   id          INTEGER PRIMARY KEY AUTOINCREMENT,
   actor_id    TEXT,
-  action      TEXT NOT NULL,              -- IMPORT, CHECK, EXPORT, CONSENT_CHANGE, DELETE
+  action      TEXT NOT NULL,
   entity      TEXT NOT NULL,
   entity_id   TEXT NOT NULL,
   meta_json   TEXT,
   created_at  TEXT NOT NULL DEFAULT (datetime('now'))
 );
+
+-- 002_thumb_bbox.sql
+-- Migrasi 002: area citra bukti [minLon, minLat, maxLon, maxLat] dari ai-service.
+-- UI memakai kolom ini untuk menggambar garis batas kebun di atas citra (ADR-011).
+ALTER TABLE checks ADD COLUMN thumb_bbox_json TEXT;
 ```
 
-Kamus data lengkap per kolom ada di File 03 Bab 4.3. Pola koneksi, migrasi, dan contoh query terparameterisasi:
+**Koneksi.** Satu instance per proses disimpan di `globalThis`, sehingga hot reload tidak membuka koneksi ganda. Modul ini hanya diimpor di kode server. `better-sqlite3` terdaftar di `serverExternalPackages`. Saat server menyala, run berstatus `RUNNING` yang tertinggal ditandai `FAILED` (`SERVER_RESTARTED`).
 
-Pola koneksi: satu instance per proses, disimpan di `globalThis` agar tidak berlipat saat hot reload. Hanya diimpor di kode server (route handler), dan `better-sqlite3` didaftarkan di `serverExternalPackages`.
+**Migrasi.** Berkas `migrations/NNN_nama.sql` dijalankan berurutan dalam transaksi. Versinya dicatat di `schema_migrations`.
 
-```ts
-// web/lib/db/connection.ts
-import Database from 'better-sqlite3';
-import { runMigrations } from './migrate';
-
-const g = globalThis as unknown as { __db?: Database.Database };
-
-export function db(): Database.Database {
-  if (!g.__db) {
-    const conn = new Database(process.env.DATABASE_PATH ?? './data/jejak.db');
-    conn.pragma('journal_mode = WAL');
-    conn.pragma('foreign_keys = ON');
-    conn.pragma('busy_timeout = 5000');
-    runMigrations(conn);
-    g.__db = conn;
-  }
-  return g.__db;
-}
-```
-
-Migrasi: file `migrations/NNN_nama.sql` dijalankan berurutan dalam transaksi; versi dicatat di `schema_migrations`.
-
-```ts
-// web/lib/db/migrate.ts
-import fs from 'node:fs';
-import path from 'node:path';
-import type Database from 'better-sqlite3';
-
-export function runMigrations(conn: Database.Database) {
-  conn.exec('CREATE TABLE IF NOT EXISTS schema_migrations (version INTEGER PRIMARY KEY, applied_at TEXT NOT NULL DEFAULT (datetime(\'now\')))');
-  const done = new Set(
-    conn.prepare('SELECT version FROM schema_migrations').all().map((r: any) => r.version)
-  );
-  const dir = path.join(process.cwd(), 'lib/db/migrations');
-  for (const file of fs.readdirSync(dir).filter(f => f.endsWith('.sql')).sort()) {
-    const version = Number(file.split('_')[0]);
-    if (done.has(version)) continue;
-    const sql = fs.readFileSync(path.join(dir, file), 'utf8');
-    conn.transaction(() => {
-      conn.exec(sql);
-      conn.prepare('INSERT INTO schema_migrations (version) VALUES (?)').run(version);
-    })();
-  }
-}
-```
-
-Contoh query terparameterisasi (anti-SQL injection). Aturan: tidak ada penggabungan string untuk nilai; nama kolom/urutan yang dinamis dipilih dari daftar putih.
+**Query.** Semua nilai memakai parameter. Penggabungan string untuk nilai dilarang. Setiap query lot memeriksa `cooperative_id`.
 
 ```ts
 // web/lib/db/queries/plots.ts
-import { db } from '../connection';
-
-export function insertPlot(p: {
-  id: string; farmerId: string; plotCode: string; inputMode: 'POINT' | 'POLYGON';
-  source: 'CSV' | 'GEOJSON' | 'GPS' | 'DRAW'; geometry: string;
-  lat: number; lon: number; declaredHa: number | null; computedHa: number | null;
-  gpsAccuracyM: number | null; clientUuid: string | null;
-}) {
-  return db().prepare(`
-    INSERT INTO plots (id, farmer_id, plot_code, input_mode, source, geometry_geojson,
-      centroid_lat, centroid_lon, declared_area_ha, computed_area_ha, gps_accuracy_m, client_uuid)
-    VALUES (@id, @farmerId, @plotCode, @inputMode, @source, @geometry,
-      @lat, @lon, @declaredHa, @computedHa, @gpsAccuracyM, @clientUuid)
-    ON CONFLICT(client_uuid) DO NOTHING
-  `).run(p); // changes === 0 → duplikat sinkron
+export function plotsForLot(lotId: string, cooperativeId: string): PlotWithFarmerRow[] {
+  return db()
+    .prepare(
+      `SELECT p.*, f.member_code, f.full_name, f.village, f.consent_status, f.name_consent, f.cooperative_id
+       FROM lot_plots lp
+       JOIN plots p   ON p.id = lp.plot_id
+       JOIN farmers f ON f.id = p.farmer_id
+       JOIN lots l    ON l.id = lp.lot_id
+       WHERE lp.lot_id = ? AND l.cooperative_id = ?
+       ORDER BY p.created_at ASC`,
+    )
+    .all(lotId, cooperativeId) as PlotWithFarmerRow[];
 }
-
-export function plotsForLot(lotId: string, cooperativeId: string) {
-  return db().prepare(`
-    SELECT p.*, f.member_code, f.full_name, f.village, f.consent_status
-    FROM lot_plots lp
-    JOIN plots p    ON p.id = lp.plot_id
-    JOIN farmers f  ON f.id = p.farmer_id
-    JOIN lots l     ON l.id = lp.lot_id
-    WHERE lp.lot_id = ? AND l.cooperative_id = ?
-  `).all(lotId, cooperativeId);
-}
-
-export const insertChecks = (rows: any[]) => {
-  const stmt = db().prepare(`
-    INSERT INTO checks (id, plot_id, lot_id, run_id, state, light, reason_code, class_pred,
-      probs_json, confidence, cos_sim, euclid_dist, coffee_p2020, coffee_p2025,
-      model_version, data_source, thumb_2020, thumb_2025, latency_ms)
-    VALUES (@id, @plotId, @lotId, @runId, @state, @light, @reasonCode, @classPred,
-      @probsJson, @confidence, @cosSim, @euclidDist, @coffeeP2020, @coffeeP2025,
-      @modelVersion, @dataSource, @thumb2020, @thumb2025, @latencyMs)`);
-  db().transaction((items: any[]) => items.forEach(r => stmt.run(r)))(rows);
-};
 ```
 
 ### 8.2 Spatial rules (Turf.js)
 
-Fungsi `sanitizeLot(plots, boundary, config)` murni (tanpa I/O) agar mudah diuji. Urutan: validasi per kebun → batas wilayah → luas → relasi antarkebun. Ambang dibaca dari env; nilai default di bawah adalah titik awal yang dikalibrasi saat problem-owner clinic, bukan data statistik.
+Fungsi `sanitizeLot(plots, boundary, config)` murni (tanpa I/O) agar mudah diuji. Urutan: validasi per kebun → batas wilayah → luas → relasi antarkebun. Ambang hanya didefinisikan di `web/config/rules.ts` dan dapat diubah lewat env. Nilai bawaan adalah titik awal yang dikalibrasi saat problem-owner clinic, bukan data statistik.
 
-**Kode galat.**
+**Kode galat (17 kode).**
 
 | Kode | Severity | Aturan pasti | Fungsi Turf / logika |
 | --- | --- | --- | --- |
-| `GEOM_PARSE` | ERROR | Baris/fitur tidak bisa diurai, lat/lon bukan angka | `Number.isFinite` |
-| `GEOM_TYPE_UNSUPPORTED` | ERROR | Bukan Point/Polygon/MultiPolygon | cek `geometry.type` |
+| `GEOM_PARSE` | ERROR | Geometri tidak dapat diurai, atau lat/lon bukan angka | `Number.isFinite` |
+| `GEOM_TYPE_UNSUPPORTED` | ERROR | Bukan Point atau Polygon. MultiPolygon dipecah menjadi Polygon (`-1`, `-2`, …) saat impor | cek `geometry.type` |
+| `GEOM_LATLON_SWAPPED` | ERROR | Koordinat berada di luar Gayo, tetapi masuk wilayah Gayo bila lintang dan bujur ditukar. Detail memuat koordinat usulan | dievaluasi sebelum `GEOM_LATLON_RANGE` dan `GEOM_OUT_OF_DISTRICT` (ADR-016) |
 | `GEOM_LATLON_RANGE` | ERROR | lat ∉ [−90, 90] atau lon ∉ [−180, 180] | perbandingan |
-| `GEOM_PRECISION` | ERROR (CSV) / WARNING (GeoJSON) | Desimal < 6 pada teks asli CSV; < 6 pada angka GeoJSON (bisa karena nol di belakang hilang) [1] | hitung digit setelah titik pada string |
-| `GEOM_SELF_INTERSECT` | ERROR | Poligon memotong dirinya | `turf.kinks(poly).features.length > 0` |
-| `GEOM_RING_INVALID` | ERROR | Cincin < 4 titik atau tidak tertutup | cek koordinat awal = akhir |
-| `GEOM_OUT_OF_DISTRICT` | ERROR | Titik/centroid tidak di dalam batas Aceh Tengah ∪ Bener Meriah | tahap 1: `turf.bbox(boundary)`; tahap 2: `turf.booleanPointInPolygon(pt, boundary)`; poligon: `turf.booleanWithin` atau semua verteks di dalam |
+| `GEOM_OUT_OF_DISTRICT` | ERROR | Titik, atau salah satu verteks poligon, di luar batas Aceh Tengah ∪ Bener Meriah | `turf.booleanPointInPolygon` |
+| `GEOM_PRECISION` | ERROR (CSV) / WARNING (GeoJSON) | Desimal < 6 pada teks asli CSV; < 6 pada angka GeoJSON (nol di belakang bisa hilang) [1]. Tidak berlaku untuk GPS dan WALK | hitung digit setelah titik |
+| `GEOM_RING_INVALID` | ERROR | Cincin < 4 titik, tidak tertutup, atau poligon berlubang | cek koordinat awal = akhir dan jumlah cincin |
+| `GEOM_SELF_INTERSECT` | ERROR | Poligon memotong dirinya | `turf.kinks` |
 | `GEOM_POLYGON_REQUIRED` | ERROR | Luas deklarasi ≥ `POLYGON_REQUIRED_HA` (4) tetapi input berupa titik | perbandingan |
-| `GEOM_AREA_TOO_SMALL` | ERROR | Luas poligon < `AREA_MIN_HA` (default 0,05) | `turf.area(poly) / 10000` |
-| `GEOM_AREA_TOO_LARGE` | WARNING | Luas > `AREA_MAX_HA` (default 20) untuk kebun petani | `turf.area` |
-| `GEOM_AREA_MISMATCH` | WARNING | `\|deklarasi − hitung\| / hitung > AREA_MISMATCH_RATIO` (default 0,5) | `turf.area` |
-| `GEOM_OVERLAP` | ERROR | Poligon dua petani berbeda beririsan dengan luas irisan ≥ `OVERLAP_MIN_M2` (default 100 m²); sekadar bersentuhan diabaikan | kandidat via indeks bbox (`geojson-rbush`), lalu `turf.booleanIntersects(a, b)`, lalu `turf.area(turf.intersect(featureCollection([a, b])))` |
+| `GEOM_AREA_TOO_SMALL` | ERROR | Luas poligon < `AREA_MIN_HA` (bawaan 0,05) | `turf.area / 10000` |
+| `GEOM_AREA_TOO_LARGE` | WARNING | Luas > `AREA_MAX_HA` (bawaan 20) | `turf.area` |
+| `GEOM_AREA_MISMATCH` | WARNING | Selisih luas deklarasi dan luas hitung, dibagi luas hitung, > `AREA_MISMATCH_RATIO` (bawaan 0,5) | `turf.area` |
+| `GEOM_OVERLAP` | ERROR | Poligon dua petani berbeda beririsan ≥ `OVERLAP_MIN_M2` (bawaan 100 m²) | indeks `geojson-rbush` → `turf.booleanIntersects` → `turf.intersect` |
 | `GEOM_POINT_IN_OTHER_POLYGON` | ERROR | Titik petani A jatuh di poligon petani B | `turf.booleanPointInPolygon` |
-| `GEOM_DUPLICATE_POINT` | WARNING | Dua titik petani berbeda berjarak < `DUP_POINT_M` (default 20 m) | `turf.distance(a, b, { units: 'meters' })` |
-| `GEOM_GPS_ACCURACY` | WARNING | `gps_accuracy_m > GPS_ACCURACY_WARN_M` (default 30) | perbandingan |
+| `GEOM_DUPLICATE_POINT` | WARNING | Dua titik petani berbeda berjarak < `DUP_POINT_M` (bawaan 20 m) | `turf.distance` |
+| `GEOM_GPS_ACCURACY` | WARNING | `gps_accuracy_m > GPS_ACCURACY_WARN_M` (bawaan 30) | perbandingan |
 | `CONSENT_MISSING` | ERROR | Petani belum `GRANTED` | dari tabel `farmers` |
 
 Bentuk galat terstruktur:
@@ -892,36 +861,86 @@ Bentuk galat terstruktur:
   "plot_id": "plt_014",
   "code": "GEOM_OVERLAP",
   "severity": "ERROR",
-  "detail": { "other_plot_id": "plt_015", "overlap_m2": 840.5 },
-  "message_key": "geom.overlap"
+  "detail": { "other_plot_id": "plt_015", "overlap_m2": 840.5 }
 }
 ```
 
-Catatan implementasi: Turf v7 `intersect` menerima `FeatureCollection` dua poligon; MultiPolygon dipecah menjadi Polygon saat impor; semua perhitungan dalam WGS84 (Turf memakai geodesik untuk `area` dan `distance`). Uji unit wajib untuk setiap kode (Vitest), memakai fixture kecil di `tests/fixtures/`.
+Uji unit untuk setiap kode ada di `web/tests/sanitizer.test.ts`.
 
 ### 8.3 OpenAPI 3.1 contract
 
-Kontrak berikut berlaku untuk kedua layanan. Kode 400 = badan permintaan tidak dapat diurai; 422 = lolos parsing tetapi gagal validasi skema/aturan bisnis; 500 = galat tak terduga dengan `request_id`.
+Kontrak berikut adalah salinan `shared/contracts/openapi.yaml` dan berlaku untuk kedua layanan. Bila ada perbedaan, berkas di repositori yang berlaku. Kode 400 = badan permintaan tidak dapat diurai; 422 = lolos parsing tetapi gagal validasi skema atau aturan bisnis; 500 = galat tak terduga dengan `request_id`.
 
 ```yaml
 openapi: 3.1.0
 info:
   title: JEJAK GAYO API
-  version: 1.0.0
-  description: Next.js API Routes (web) dan Python FastAPI (ai-service)
+  version: 1.1.0
+  description: >-
+    Kontrak tunggal Next.js API Routes (web/) dan Python FastAPI (ai-service/).
+    Semua galat memakai ErrorResponse. Kebijakan status lintas koperasi ada di ADR-020.
+    Setiap endpoint dapat menjawab 500 INTERNAL_ERROR.
 servers:
   - url: http://localhost:3000/api
     description: web (Next.js API Routes)
-  - url: http://localhost:8000
-    description: ai-service (FastAPI, internal)
+  - url: http://127.0.0.1:8000
+    description: ai-service (FastAPI, internal server-to-server)
 components:
-  securitySchemes:
-    Session: { type: apiKey, in: cookie, name: jg_session }
-    InternalKey: { type: apiKey, in: header, name: X-Internal-Key }
   responses:
-    BadRequest: { description: JSON/multipart tidak dapat diurai, content: { application/json: { schema: { $ref: "#/components/schemas/ErrorResponse" } } } }
-    Unprocessable: { description: Validasi skema atau aturan bisnis gagal, content: { application/json: { schema: { $ref: "#/components/schemas/ErrorResponse" } } } }
-    ServerError: { description: Galat internal, content: { application/json: { schema: { $ref: "#/components/schemas/ErrorResponse" } } } }
+    E400:
+      description: "Permintaan tidak dapat dibaca (mis. BAD_JSON)"
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/ErrorResponse" }
+    E401:
+      description: "Sesi atau kunci internal tidak valid (UNAUTHORIZED, INVALID_CREDENTIALS)"
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/ErrorResponse" }
+    E403:
+      description: "Peran atau koperasi tidak berhak (FORBIDDEN)"
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/ErrorResponse" }
+    E404:
+      description: "Data tidak ditemukan, termasuk kebun dan petani milik koperasi lain (ADR-020)"
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/ErrorResponse" }
+    E409:
+      description: "RUN_IN_PROGRESS"
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/ErrorResponse" }
+    E422:
+      description: "Isi permintaan melanggar aturan (mis. VALIDATION_ERROR)"
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/ErrorResponse" }
+    E423:
+      description: "ACCOUNT_LOCKED"
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/ErrorResponse" }
+    E502:
+      description: "AI_SERVICE_UNREACHABLE"
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/ErrorResponse" }
+    E503:
+      description: "MODEL_NOT_LOADED atau GEE_NOT_READY"
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/ErrorResponse" }
+  securitySchemes:
+    Session:
+      type: apiKey
+      in: cookie
+      name: jg_session
+    InternalKey:
+      type: apiKey
+      in: header
+      name: X-Internal-Key
   schemas:
     ErrorResponse:
       type: object
@@ -934,7 +953,13 @@ components:
           properties:
             code: { type: string }
             message: { type: string }
-            details: { type: array, items: { type: object, properties: { field: { type: string }, issue: { type: string } } } }
+            details:
+              type: array
+              items:
+                type: object
+                properties:
+                  field: { type: string }
+                  issue: { type: string }
     Geometry:
       type: object
       description: GeoJSON Point atau Polygon, WGS84, koordinat [lon, lat]
@@ -942,343 +967,657 @@ components:
       properties:
         type: { type: string, enum: [Point, Polygon] }
         coordinates: { type: array }
-    Light: { type: string, enum: [GREEN, YELLOW, RED] }
-    Lot:
+    Light:
+      type: string
+      enum: [GREEN, YELLOW, RED]
+    YearsConfig:
       type: object
+      required: [baseline, embedding, coffee]
       properties:
-        id: { type: string }
-        lot_code: { type: string, maxLength: 40 }
-        harvest_season: { type: string, example: "2026/2027" }
-        status: { type: string, enum: [DRAFT, CHECKING, READY, NEEDS_ACTION] }
+        baseline: { type: integer, example: 2020 }
+        embedding: { type: integer, example: 2025 }
+        coffee: { type: integer, example: 2024 }
     PlotCreate:
       type: object
-      required: [client_uuid, farmer_id, plot_code, geometry, declared_area_ha]
+      required: [client_uuid, lot_id, farmer_id, plot_code, geometry, declared_area_ha]
       properties:
         client_uuid: { type: string, format: uuid }
+        lot_id: { type: string }
         farmer_id: { type: string }
         plot_code: { type: string }
+        source: { type: string, enum: [GPS, WALK], default: GPS }
         geometry: { $ref: "#/components/schemas/Geometry" }
         declared_area_ha: { type: number, exclusiveMinimum: 0 }
         gps_accuracy_m: { type: [number, "null"] }
-    PlotSummary:
-      type: object
-      properties:
-        id: { type: string }
-        plot_code: { type: string }
-        input_mode: { type: string, enum: [POINT, POLYGON] }
-        area_ha: { type: [number, "null"] }
-        light: { oneOf: [ { $ref: "#/components/schemas/Light" }, { type: "null" } ] }
-        reason_code: { type: [string, "null"] }
+        capture_meta: { type: [object, "null"] }
     VerifyRequest:
       type: object
-      required: [request_id, plots]
+      required: [request_id, years, plots]
       properties:
         request_id: { type: string }
-        mode: { type: string, enum: [live, cache, mock], default: live }
-        years: { type: object, properties: { baseline: { const: 2020 }, current: { type: integer, default: 2025 } } }
+        mode: { type: string, enum: [live, cache, mock], default: mock }
+        years: { $ref: "#/components/schemas/YearsConfig" }
         plots:
           type: array
           minItems: 1
           maxItems: 50
           items:
             type: object
-            required: [plot_id, input_mode, geometry]
+            required: [plot_id, geom_hash, input_mode, geometry]
             properties:
               plot_id: { type: string }
+              geom_hash: { type: string, pattern: "^[a-f0-9]{64}$" }
               input_mode: { type: string, enum: [POINT, POLYGON] }
               geometry: { $ref: "#/components/schemas/Geometry" }
               buffer_m: { type: number, default: 30, minimum: 10, maximum: 100 }
     VerifyResult:
       type: object
-      required: [plot_id, data_source]
+      required: [plot_id, geom_hash, data_source]
       properties:
         plot_id: { type: string }
+        geom_hash: { type: string, pattern: "^[a-f0-9]{64}$" }
         data_source: { type: string, enum: [LIVE, CACHE, MOCK] }
-        class_pred: { type: [string, "null"], enum: [HUTAN_ALAMI, KOPI_BERPELINDUNG, LAHAN_BARU_DIBUKA, NON_VEGETASI, null] }
-        probs: { type: object, additionalProperties: { type: number } }
+        class_pred:
+          type: [string, "null"]
+          enum: [HUTAN_ALAMI, KOPI_BERPELINDUNG, LAHAN_BARU_DIBUKA, NON_VEGETASI, null]
+        probs:
+          type: [object, "null"]
+          additionalProperties: { type: number }
         confidence: { type: [number, "null"] }
-        features: { type: object, properties: { cos_sim: { type: number }, euclid_dist: { type: number }, coffee_p2020: { type: [number, "null"] }, coffee_p2025: { type: [number, "null"] } } }
-        light: { oneOf: [ { $ref: "#/components/schemas/Light" }, { type: "null" } ] }
-        reason_code: { type: [string, "null"] }
-        thumbs: { type: object, properties: { "2020": { type: string }, "2025": { type: string } } }
+        features:
+          type: [object, "null"]
+          properties:
+            cos_sim: { type: [number, "null"] }
+            euclid_dist: { type: [number, "null"] }
+            coffee_p_base: { type: [number, "null"] }
+            coffee_p_cur: { type: [number, "null"] }
+        thumbs:
+          type: [object, "null"]
+          properties:
+            base_key: { type: [string, "null"] }
+            cur_key: { type: [string, "null"] }
+            bbox: { type: [array, "null"], items: { type: number } }
         latency_ms: { type: integer }
-        error: { type: [string, "null"], enum: [GEE_TIMEOUT, GEE_AUTH, NO_DATA_YEAR, GEOMETRY_INVALID, null] }
+        error:
+          type: [string, "null"]
+          enum: [GEE_TIMEOUT, GEE_AUTH, NO_DATA_YEAR, GEOMETRY_INVALID, null]
+    VerifyResponse:
+      type: object
+      required: [request_id, model_version, results]
+      properties:
+        request_id: { type: string }
+        model_version: { type: string }
+        results:
+          type: array
+          items: { $ref: "#/components/schemas/VerifyResult" }
+    FieldBootstrap:
+      type: object
+      required: [fetched_at, rules, lots, farmers]
+      properties:
+        fetched_at: { type: string, format: date-time }
+        rules:
+          type: object
+          description: Ambang dari web/config/rules.ts untuk halaman /lapangan
+          required: [polygon_required_ha, walk_max_accuracy_m, walk_min_step_m, walk_min_points]
+          properties:
+            polygon_required_ha: { type: number }
+            walk_max_accuracy_m: { type: number }
+            walk_min_step_m: { type: number }
+            walk_min_points: { type: integer }
+        lots: { type: array, items: { type: object } }
+        farmers: { type: array, items: { type: object } }
+    PlotCompare:
+      type: object
+      required: [plot, thumb_base_url, thumb_cur_url, thumb_bbox, years, issues, check]
+      properties:
+        plot: { type: object }
+        thumb_base_url: { type: [string, "null"] }
+        thumb_cur_url: { type: [string, "null"] }
+        thumb_bbox:
+          type: [array, "null"]
+          description: "[barat, selatan, timur, utara] untuk menggambar garis batas kebun"
+          items: { type: number }
+          minItems: 4
+          maxItems: 4
+        years:
+          type: [object, "null"]
+          properties:
+            baseline: { type: integer }
+            current: { type: integer }
+        issues:
+          type: array
+          items:
+            type: object
+            properties:
+              code: { type: string }
+              severity: { type: string, enum: [ERROR, WARNING] }
+              detail: { type: object }
+              message: { type: string }
+              detail_text: { type: [string, "null"] }
+        check: { type: [object, "null"] }
 paths:
-  /lots:
+  /auth/login:
     post:
-      summary: Membuat lot
-      security: [ { Session: [] } ]
-      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [lot_code, harvest_season], properties: { lot_code: { type: string }, harvest_season: { type: string } } } } } }
+      summary: Login koperasi + username + PIN
       responses:
-        "201": { description: Dibuat, content: { application/json: { schema: { type: object, properties: { lot: { $ref: "#/components/schemas/Lot" } } } } } }
-        "400": { $ref: "#/components/responses/BadRequest" }
-        "422": { $ref: "#/components/responses/Unprocessable" }
-        "500": { $ref: "#/components/responses/ServerError" }
-  /lots/{id}:
-    get:
-      summary: Ringkasan lot dan status per kebun
-      security: [ { Session: [] } ]
-      parameters: [ { name: id, in: path, required: true, schema: { type: string } } ]
-      responses:
-        "200": { description: OK, content: { application/json: { schema: { type: object, properties: { lot: { $ref: "#/components/schemas/Lot" }, counts: { type: object, properties: { green: { type: integer }, yellow: { type: integer }, red: { type: integer }, pending: { type: integer } } }, plots: { type: array, items: { $ref: "#/components/schemas/PlotSummary" } } } } } } }
-        "403": { description: Lot milik koperasi lain }
-        "404": { description: Lot tidak ada }
-        "500": { $ref: "#/components/responses/ServerError" }
-  /lots/{id}/import:
+        "200": { description: "Login berhasil, set cookie httpOnly" }
+        "400": { $ref: "#/components/responses/E400" }
+        "401": { $ref: "#/components/responses/E401" }
+        "422": { $ref: "#/components/responses/E422" }
+        "423": { $ref: "#/components/responses/E423" }
+  /auth/logout:
     post:
-      summary: Unggah CSV/GeoJSON (maks. 5 MB)
-      security: [ { Session: [] } ]
-      parameters: [ { name: id, in: path, required: true, schema: { type: string } } ]
-      requestBody: { required: true, content: { multipart/form-data: { schema: { type: object, properties: { file: { type: string, format: binary } } } } } }
-      responses:
-        "200": { description: OK, content: { application/json: { schema: { type: object, properties: { imported: { type: integer }, rejected: { type: integer }, issues: { type: array, items: { type: object, properties: { row: { type: integer }, code: { type: string }, message: { type: string } } } } } } } } }
-        "400": { $ref: "#/components/responses/BadRequest" }
-        "422": { $ref: "#/components/responses/Unprocessable" }
-        "500": { $ref: "#/components/responses/ServerError" }
-  /plots:
-    post:
-      summary: Satu kebun dari GPS/gambar (idempoten via client_uuid)
-      security: [ { Session: [] } ]
-      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/PlotCreate" } } } }
-      responses:
-        "201": { description: Dibuat }
-        "200": { description: Duplikat (client_uuid sudah ada) }
-        "400": { $ref: "#/components/responses/BadRequest" }
-        "422": { $ref: "#/components/responses/Unprocessable" }
-        "500": { $ref: "#/components/responses/ServerError" }
-  /sync:
-    post:
-      summary: Kirim antrean offline (maks. 20 item)
-      security: [ { Session: [] } ]
-      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [items], properties: { items: { type: array, maxItems: 20, items: { type: object, required: [client_uuid, type, payload], properties: { client_uuid: { type: string, format: uuid }, type: { const: PLOT_CREATE }, payload: { $ref: "#/components/schemas/PlotCreate" } } } } } } } } }
-      responses:
-        "200": { description: Sukses (termasuk sukses parsial), content: { application/json: { schema: { type: object, properties: { accepted: { type: array, items: { type: string } }, duplicates: { type: array, items: { type: string } }, failed: { type: array, items: { type: object, properties: { client_uuid: { type: string }, code: { type: string } } } } } } } } }
-        "400": { $ref: "#/components/responses/BadRequest" }
-        "422": { $ref: "#/components/responses/Unprocessable" }
-        "500": { $ref: "#/components/responses/ServerError" }
-  /lots/{id}/check:
-    post:
-      summary: Jalankan sanitasi + AI (asinkron)
-      security: [ { Session: [] } ]
-      parameters: [ { name: id, in: path, required: true, schema: { type: string } } ]
-      requestBody: { content: { application/json: { schema: { type: object, properties: { mode: { type: string, enum: [live, cache, mock] } } } } } }
-      responses:
-        "202": { description: Diterima, content: { application/json: { schema: { type: object, properties: { run_id: { type: string } } } } } }
-        "409": { description: Run lain masih berjalan }
-        "422": { $ref: "#/components/responses/Unprocessable" }
-        "500": { $ref: "#/components/responses/ServerError" }
-  /lots/{id}/check/{runId}:
-    get:
-      summary: Status run cek
-      security: [ { Session: [] } ]
-      parameters: [ { name: id, in: path, required: true, schema: { type: string } }, { name: runId, in: path, required: true, schema: { type: string } } ]
-      responses:
-        "200": { description: OK, content: { application/json: { schema: { type: object, properties: { state: { type: string, enum: [RUNNING, DONE, FAILED] }, done: { type: integer }, total: { type: integer }, results: { type: array, items: { $ref: "#/components/schemas/PlotSummary" } } } } } } }
-        "404": { description: Run tidak ada }
-        "500": { $ref: "#/components/responses/ServerError" }
-  /plots/{id}/compare:
-    get:
-      summary: Data visual 2020 vs 2025
-      security: [ { Session: [] } ]
-      parameters: [ { name: id, in: path, required: true, schema: { type: string } } ]
+      summary: Hapus cookie sesi
       responses:
         "200": { description: OK }
-        "404": { description: Kebun belum dicek }
-        "500": { $ref: "#/components/responses/ServerError" }
-  /lots/{id}/export:
-    post:
-      summary: Buat paket bukti GeoJSON + PDF (peran PENGURUS)
-      security: [ { Session: [] } ]
-      parameters: [ { name: id, in: path, required: true, schema: { type: string } } ]
-      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [run_id], properties: { run_id: { type: string }, include: { type: array, items: { $ref: "#/components/schemas/Light" }, default: [GREEN] }, include_producer_name: { type: boolean, default: false } } } } } }
-      responses:
-        "201": { description: Dibuat, content: { application/json: { schema: { type: object, properties: { geojson_url: { type: string }, pdf_url: { type: string }, sha256: { type: object, properties: { geojson: { type: string }, pdf: { type: string } } } } } } } }
-        "422": { $ref: "#/components/responses/Unprocessable" }
-        "500": { $ref: "#/components/responses/ServerError" }
-  /v1/verify:
-    servers: [ { url: http://localhost:8000 } ]
-    post:
-      summary: Verifikasi batch kebun (internal)
-      security: [ { InternalKey: [] } ]
-      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/VerifyRequest" } } } }
-      responses:
-        "200": { description: OK, content: { application/json: { schema: { type: object, required: [request_id, model_version, results], properties: { request_id: { type: string }, model_version: { type: string }, results: { type: array, items: { $ref: "#/components/schemas/VerifyResult" } } } } } } }
-        "400": { $ref: "#/components/responses/BadRequest" }
-        "401": { description: X-Internal-Key hilang/salah }
-        "422": { $ref: "#/components/responses/Unprocessable" }
-        "500": { $ref: "#/components/responses/ServerError" }
-        "503": { description: MODEL_NOT_LOADED }
-  /v1/warmup:
-    servers: [ { url: http://localhost:8000 } ]
-    post:
-      summary: Isi cache hasil + thumbnail (internal)
-      security: [ { InternalKey: [] } ]
-      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/VerifyRequest" } } } }
-      responses: { "202": { description: Diantrekan } }
-  /health:
-    servers: [ { url: http://localhost:8000 } ]
+  /auth/me:
     get:
-      summary: Status layanan AI
-      responses: { "200": { description: "{ status, gee, model, model_version }" } }
+      summary: Profil sesi aktif
+      security: [ { Session: [] } ]
+      responses:
+        "200": { description: OK }
+        "401": { $ref: "#/components/responses/E401" }
+  /farmers:
+    get:
+      summary: Daftar anggota koperasi
+      security: [ { Session: [] } ]
+      responses:
+        "200": { description: OK }
+        "401": { $ref: "#/components/responses/E401" }
+    post:
+      summary: Tambah anggota (khusus PENGURUS)
+      security: [ { Session: [] } ]
+      responses:
+        "201": { description: Dibuat }
+        "400": { $ref: "#/components/responses/E400" }
+        "401": { $ref: "#/components/responses/E401" }
+        "403": { $ref: "#/components/responses/E403" }
+        "422": { $ref: "#/components/responses/E422" }
+  /farmers/{id}/consent:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string } }
+    patch:
+      summary: Ubah persetujuan & izin nama (REVOKED menghapus semua kebun petani)
+      security: [ { Session: [] } ]
+      responses:
+        "200": { description: Diperbarui }
+        "400": { $ref: "#/components/responses/E400" }
+        "401": { $ref: "#/components/responses/E401" }
+        "403": { $ref: "#/components/responses/E403" }
+        "404": { $ref: "#/components/responses/E404" }
+        "422": { $ref: "#/components/responses/E422" }
+  /field/bootstrap:
+    get:
+      summary: Snapshot lot terbuka & anggota untuk cache offline IndexedDB
+      security: [ { Session: [] } ]
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/FieldBootstrap" } } } }
+        "401": { $ref: "#/components/responses/E401" }
+  /lots:
+    get:
+      summary: Daftar lot koperasi
+      security: [ { Session: [] } ]
+      responses:
+        "200": { description: OK }
+        "401": { $ref: "#/components/responses/E401" }
+    post:
+      summary: Buat lot baru
+      security: [ { Session: [] } ]
+      responses:
+        "201": { description: Dibuat }
+        "400": { $ref: "#/components/responses/E400" }
+        "401": { $ref: "#/components/responses/E401" }
+        "422": { $ref: "#/components/responses/E422" }
+  /lots/{id}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string } }
+    get:
+      summary: Ringkasan lot, daftar kebun, dan latest_run (termasuk error_code dan error_message)
+      security: [ { Session: [] } ]
+      responses:
+        "200": { description: OK }
+        "401": { $ref: "#/components/responses/E401" }
+        "403": { $ref: "#/components/responses/E403" }
+        "404": { $ref: "#/components/responses/E404" }
+  /lots/{id}/import:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string } }
+    post:
+      summary: Impor CSV/GeoJSON (persetujuan, izin_nama, MultiPolygon dipecah, lubang ditolak)
+      security: [ { Session: [] } ]
+      responses:
+        "200": { description: "Ringkasan imported, rejected, warnings, issues" }
+        "400": { $ref: "#/components/responses/E400" }
+        "401": { $ref: "#/components/responses/E401" }
+        "403": { $ref: "#/components/responses/E403" }
+        "404": { $ref: "#/components/responses/E404" }
+        "422": { $ref: "#/components/responses/E422" }
+  /lots/{id}/check:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string } }
+    post:
+      summary: Jalankan sanitizer sinkron lalu cek AI asinkron (202)
+      security: [ { Session: [] } ]
+      responses:
+        "202": { description: "{ run_id }" }
+        "400": { $ref: "#/components/responses/E400" }
+        "401": { $ref: "#/components/responses/E401" }
+        "403": { $ref: "#/components/responses/E403" }
+        "404": { $ref: "#/components/responses/E404" }
+        "409": { $ref: "#/components/responses/E409" }
+        "422": { $ref: "#/components/responses/E422" }
+  /lots/{id}/check/{runId}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string } }
+      - { name: runId, in: path, required: true, schema: { type: string } }
+    get:
+      summary: Status check_runs beserta mode, years, dan hasil
+      security: [ { Session: [] } ]
+      responses:
+        "200": { description: OK }
+        "401": { $ref: "#/components/responses/E401" }
+        "403": { $ref: "#/components/responses/E403" }
+        "404": { $ref: "#/components/responses/E404" }
+  /lots/{id}/export:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string } }
+    post:
+      summary: Ekspor paket bukti GeoJSON 6 desimal + PDF + SHA-256 (khusus PENGURUS)
+      security: [ { Session: [] } ]
+      responses:
+        "201": { description: Paket bukti dibuat }
+        "400": { $ref: "#/components/responses/E400" }
+        "401": { $ref: "#/components/responses/E401" }
+        "403": { $ref: "#/components/responses/E403" }
+        "404": { $ref: "#/components/responses/E404" }
+        "422": { $ref: "#/components/responses/E422" }
+  /plots:
+    post:
+      summary: Simpan satu kebun lapangan (idempoten via client_uuid)
+      security: [ { Session: [] } ]
+      responses:
+        "201": { description: Dibuat }
+        "200": { description: Duplikat client_uuid }
+        "400": { $ref: "#/components/responses/E400" }
+        "401": { $ref: "#/components/responses/E401" }
+        "422": { $ref: "#/components/responses/E422" }
+  /plots/{id}/compare:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string } }
+    get:
+      summary: Data panel detail & visual Sentinel-2
+      security: [ { Session: [] } ]
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/PlotCompare" } } } }
+        "401": { $ref: "#/components/responses/E401" }
+        "404": { $ref: "#/components/responses/E404" }
+  /plots/{id}/thumb/{which}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string } }
+      - { name: which, in: path, required: true, schema: { type: string, enum: [base, current] } }
+    get:
+      summary: Proxy PNG base/current dari ai-service dengan cek kepemilikan koperasi
+      security: [ { Session: [] } ]
+      responses:
+        "200": { description: PNG, content: { image/png: {} } }
+        "400": { $ref: "#/components/responses/E400" }
+        "401": { $ref: "#/components/responses/E401" }
+        "404": { $ref: "#/components/responses/E404" }
+        "502": { $ref: "#/components/responses/E502" }
+  /sync:
+    post:
+      summary: Sinkron antrean offline (maks 20 item)
+      security: [ { Session: [] } ]
+      responses:
+        "200": { description: "{ accepted, duplicates, failed }" }
+        "400": { $ref: "#/components/responses/E400" }
+        "401": { $ref: "#/components/responses/E401" }
+        "422": { $ref: "#/components/responses/E422" }
+  /evidence/{packageId}/{kind}:
+    parameters:
+      - { name: packageId, in: path, required: true, schema: { type: string } }
+      - { name: kind, in: path, required: true, schema: { type: string, enum: [geojson, pdf] } }
+    get:
+      summary: Unduh geojson atau pdf dengan cek kepemilikan koperasi
+      security: [ { Session: [] } ]
+      responses:
+        "200": { description: File bukti }
+        "400": { $ref: "#/components/responses/E400" }
+        "401": { $ref: "#/components/responses/E401" }
+        "403": { $ref: "#/components/responses/E403" }
+        "404": { $ref: "#/components/responses/E404" }
+  /v1/verify:
+    servers: [ { url: http://127.0.0.1:8000 } ]
+    post:
+      summary: Verifikasi batch kebun (internal ai-service)
+      security: [ { InternalKey: [] } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/VerifyRequest" }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/VerifyResponse" }
+        "400": { $ref: "#/components/responses/E400" }
+        "401": { $ref: "#/components/responses/E401" }
+        "422": { $ref: "#/components/responses/E422" }
+        "503": { $ref: "#/components/responses/E503" }
+  /v1/thumbs/{key}:
+    parameters:
+      - { name: key, in: path, required: true, schema: { type: string, pattern: "^[a-f0-9]{64}$" } }
+    servers: [ { url: http://127.0.0.1:8000 } ]
+    get:
+      summary: Ambil PNG thumbnail berdasarkan thumb_key
+      security: [ { InternalKey: [] } ]
+      responses:
+        "200": { description: PNG, content: { image/png: {} } }
+        "401": { $ref: "#/components/responses/E401" }
+        "404": { $ref: "#/components/responses/E404" }
+  /v1/warmup:
+    servers: [ { url: http://127.0.0.1:8000 } ]
+    post:
+      summary: Warmup cache hasil & thumbnail demo
+      security: [ { InternalKey: [] } ]
+      responses:
+        "202": { description: Diantrekan }
+        "400": { $ref: "#/components/responses/E400" }
+        "401": { $ref: "#/components/responses/E401" }
+        "422": { $ref: "#/components/responses/E422" }
+        "503": { $ref: "#/components/responses/E503" }
+  /health:
+    servers: [ { url: http://127.0.0.1:8000 } ]
+    get:
+      summary: Status ai-service, tahun data, dataset, data_source (gee atau open), status model, mode default
+      responses:
+        "200": { description: OK }
 ```
 
 ## 9. ML Inference Pipeline dan Demo Fallback Spec
 
 ### 9.1 Alur inferensi
 
-1. Next.js mengirim batch ≤ `AI_BATCH_SIZE` kebun lolos sanitasi ke `/v1/verify` (tanpa identitas).
-2. AI Service membangun geometri (titik di-buffer `buffer_m`, bawaan 30 m).
-3. Satu `reduceRegions` per batch mengambil rata-rata embedding AlphaEarth 2020 dan 2025 [12] serta probabilitas kopi FDP 2020/2025 [13] pada skala 10 m.
-4. Fitur: E2020 (64) + E2025 (64) + ΔE (64) + cosine + Euclidean + 2 probabilitas kopi = 196 nilai, urutan dikunci `feature_names`.
-5. XGBoost memprediksi probabilitas 4 kelas; aturan keputusan §9.4 menghasilkan `light` dan `reason_code`.
-6. Hasil LIVE disimpan ke cache; Next.js menggabungkan dengan hasil sanitasi dan menyimpan ke tabel `checks`.
+1. Next.js membandingkan tahun data dengan `/health`. Tahun yang berbeda membuat run `FAILED` (`YEARS_MISMATCH`).
+2. Next.js mengirim batch ≤ `AI_BATCH_SIZE` kebun lolos sanitasi ke `/v1/verify` (tanpa identitas; hanya `plot_id`, `geom_hash`, dan geometri).
+3. AI Service membangun geometri (titik di-buffer `buffer_m`, bawaan 30 m).
+4. Satu `reduceRegions` per batch mengambil rata-rata embedding AlphaEarth tahun baseline dan tahun embedding [12] serta probabilitas kopi FDP tahun baseline dan `COFFEE_YEAR` [13] pada skala 10 m.
+5. Fitur netral tahun: `e_base_*` (64) + `e_cur_*` (64) + `d_*` (64) + `cos_sim` + `euclid_dist` + `coffee_p_base` + `coffee_p_cur` = 196 nilai. Urutannya dikunci `feature_names`.
+6. XGBoost memprediksi probabilitas 4 kelas. AI Service tidak menentukan lampu.
+7. Hasil LIVE disimpan ke cache. Next.js menentukan lampu di `web/lib/decision/merge.ts` (§9.4) dan menyimpan hasil ke tabel `checks`.
 
 ### 9.2 Implementasi modul AI
 
-**Autentikasi GEE (Service Account).** Buat Service Account di proyek Google Cloud yang terdaftar Earth Engine, beri peran pengguna Earth Engine, unduh kunci JSON ke `ai-service/secrets/` (tidak pernah di-commit).
+Cuplikan berikut sama dengan kode di repositori.
+
+**Autentikasi GEE (Service Account).** Buat Service Account di proyek Google Cloud yang terdaftar Earth Engine, beri peran pengguna Earth Engine, lalu simpan kunci JSON di `ai-service/secrets/` (tidak pernah di-commit). Tanpa kunci, `/health` menjawab `gee: "error"` dan mode live memakai cache.
+
+**Ekstraksi fitur.** Satu permintaan `reduceRegions` per batch kebun (`ai-service/app/gee_client.py`). Nama band FDP Coffee dan cakupan tahun wajib diperiksa dengan `scripts/check_datasets.py` sebelum dipakai.
 
 ```python
-# ai-service/app/gee_client.py
-import ee
-from .settings import settings
+    def embedding(year: int, prefix: str):
+        col = ee.ImageCollection(settings.EMBEDDING_COLLECTION)
+        return (
+            col.filterDate(f"{year}-01-01", f"{year + 1}-01-01")
+            .mosaic()
+            .select(BANDS)
+            .rename([f"{prefix}_{i:02d}" for i in range(64)])
+        )
 
-def init_gee() -> None:
-    creds = ee.ServiceAccountCredentials(settings.GEE_SERVICE_ACCOUNT, settings.GEE_KEY_FILE)
-    ee.Initialize(credentials=creds, project=settings.GEE_PROJECT)
-    ee.data.setDeadline(settings.GEE_TIMEOUT_S * 1000)  # batas waktu per permintaan
-```
+    def coffee_prob(year: int, out_name: str):
+        col = ee.ImageCollection(settings.FDP_COFFEE_ASSET)
+        img = col.filterDate(f"{year}-01-01", f"{year + 1}-01-01").mosaic()
+        return img.select([settings.FDP_COFFEE_BAND]).rename(out_name)
 
-**Ekstraksi fitur 2020 & 2025 + Coffee Model.** Satu permintaan `reduceRegions` per batch kebun.
-
-```python
-BANDS = [f"A{i:02d}" for i in range(64)]
-
-def embedding(year: int) -> ee.Image:
-    col = ee.ImageCollection(settings.EMBEDDING_COLLECTION)  # GOOGLE/SATELLITE_EMBEDDING/V1/ANNUAL [12]
-    return (col.filterDate(f"{year}-01-01", f"{year + 1}-01-01")
-               .mosaic().select(BANDS)
-               .rename([f"{b}_{year}" for b in BANDS]))
-
-def coffee_prob(year: int) -> ee.Image:
-    # Struktur aset FDP Coffee [13] (ImageCollection per tahun atau band per tahun)
-    # WAJIB dicek di katalog sebelum hari-1; sesuaikan nama band di config.yaml.
-    col = ee.ImageCollection(settings.FDP_COFFEE_ASSET)
-    img = col.filterDate(f"{year}-01-01", f"{year + 1}-01-01").mosaic()
-    return img.select([settings.FDP_COFFEE_BAND]).rename(f"coffee_{year}")
-
-def extract(plots: list[dict], y0: int, y1: int) -> dict[str, dict]:
     feats = []
     for p in plots:
         geom = ee.Geometry(p["geometry"])
         if p["input_mode"] == "POINT":
             geom = geom.buffer(p.get("buffer_m", settings.DEFAULT_BUFFER_M))
         feats.append(ee.Feature(geom, {"plot_id": p["plot_id"]}))
-    stack = embedding(y0).addBands(embedding(y1)).addBands(coffee_prob(y0)).addBands(coffee_prob(y1))
-    fc = stack.reduceRegions(ee.FeatureCollection(feats), ee.Reducer.mean(), scale=10, tileScale=4)
-    out = fc.getInfo()  # satu round-trip; dibungkus timeout di pemanggil
-    return {f["properties"]["plot_id"]: f["properties"] for f in out["features"]}
+
+    stack = (
+        embedding(baseline_year, "e_base")
+        .addBands(embedding(embedding_year, "e_cur"))
+        .addBands(coffee_prob(baseline_year, "coffee_p_base"))
+        .addBands(coffee_prob(coffee_year, "coffee_p_cur"))
+    )
+    fc = stack.reduceRegions(
+        ee.FeatureCollection(feats), ee.Reducer.mean(), scale=10, tileScale=4
+    )
+    out = fc.getInfo()
+    return {
+        f["properties"]["plot_id"]: f["properties"] for f in out.get("features", [])
+    }
 ```
 
-**Perhitungan fitur.** Urutan fitur dikunci dan disimpan bersama model.
+**Perhitungan fitur** (`ai-service/app/features.py`).
 
 ```python
-# ai-service/app/features.py
-import numpy as np
+def build_vector(props: dict) -> tuple[np.ndarray, dict[str, float | None]]:
+    """
+    K-01 & K-16d:
+    - 196 nilai berurutan sesuai FEATURE_NAMES netral tahun.
+    - Properti yang hilang menghasilkan NaN (bukan KeyError).
+    - Jika ada embedding e_base_* atau e_cur_* yang NaN -> ValueError('NO_DATA_YEAR').
+    """
+    e0 = np.array(
+        [_to_float_or_nan(props.get(f"e_base_{i:02d}")) for i in range(64)],
+        dtype=np.float32,
+    )
+    e1 = np.array(
+        [_to_float_or_nan(props.get(f"e_cur_{i:02d}")) for i in range(64)],
+        dtype=np.float32,
+    )
 
-def build_vector(props: dict, y0: int, y1: int, bands: list[str]):
-    e0 = np.array([props[f"{b}_{y0}"] for b in bands], dtype=np.float32)
-    e1 = np.array([props[f"{b}_{y1}"] for b in bands], dtype=np.float32)
     if np.isnan(e0).any() or np.isnan(e1).any():
         raise ValueError("NO_DATA_YEAR")
-    d = e1 - e0                                            # ΔE
+
+    d = e1 - e0
     cos = float(e0 @ e1 / (np.linalg.norm(e0) * np.linalg.norm(e1) + 1e-9))
     euc = float(np.linalg.norm(d))
-    c0, c1 = props.get(f"coffee_{y0}", np.nan), props.get(f"coffee_{y1}", np.nan)
-    x = np.concatenate([e0, e1, d, [cos, euc, c0, c1]]).astype(np.float32)  # 196 fitur
-    return x, {"cos_sim": cos, "euclid_dist": euc, "coffee_p2020": c0, "coffee_p2025": c1}
+    c_base = _to_float_or_nan(props.get("coffee_p_base"))
+    c_cur = _to_float_or_nan(props.get("coffee_p_cur"))
+
+    x = np.concatenate([e0, e1, d, [cos, euc, c_base, c_cur]]).astype(np.float32)
+    return x, {
+        "cos_sim": cos,
+        "euclid_dist": euc,
+        "coffee_p_base": None if math.isnan(c_base) else c_base,
+        "coffee_p_cur": None if math.isnan(c_cur) else c_cur,
+    }
 ```
 
 XGBoost menerima `NaN` sebagai nilai hilang, sehingga probabilitas kopi yang kosong tidak menggagalkan prediksi.
 
-**Pemuatan artefak model.** `xgboost_gayo.pkl` berisi dict `{model, feature_names, classes, version, trained_at, metrics}`. Pickle bisa menjalankan kode saat dimuat, jadi hanya artefak buatan tim yang dimuat, dan hash dicek dulu.
+**Pemuatan artefak model.** `xgboost_gayo.pkl` berisi dict `{model, feature_names, classes, version, trained_at, metrics, years}`. Pickle dapat menjalankan kode saat dimuat. Karena itu, hash wajib diisi dan diperiksa sebelum artefak dimuat.
 
 ```python
 # ai-service/app/model.py
-import hashlib, joblib
-from .settings import settings
+import hashlib
+from pathlib import Path
+import joblib
+from .features import FEATURE_NAMES
+
 
 class GayoModel:
-    def __init__(self, path: str, expected_sha256: str):
-        digest = hashlib.sha256(open(path, "rb").read()).hexdigest()
-        if expected_sha256 and digest != expected_sha256:
+    def __init__(
+        self,
+        path: str | Path,
+        expected_sha256: str,
+        expected_years: dict[str, int],
+    ):
+        p = Path(path)
+        data = p.read_bytes()
+        digest = hashlib.sha256(data).hexdigest()
+        # Tanpa hash, berkas pickle yang diubah dapat menjalankan kode apa pun saat dimuat.
+        if not expected_sha256.strip():
+            raise RuntimeError("MODEL_HASH_MISSING")
+        if digest != expected_sha256.strip().lower():
             raise RuntimeError("MODEL_HASH_MISMATCH")
-        art = joblib.load(path)
-        self.clf, self.classes, self.version = art["model"], art["classes"], art["version"]
 
-    def predict(self, X):
-        proba = self.clf.predict_proba(X)
+        art = joblib.load(p)
+        model_years = art.get("years")
+        if model_years != expected_years:
+            raise RuntimeError("MODEL_YEARS_MISMATCH")
+
+        self.clf = art["model"]
+        self.feature_names: list[str] = art["feature_names"]
+        self.classes: list[str] = art["classes"]
+        self.version: str = art["version"]
+        self.years: dict[str, int] = model_years
+        # Model boleh memakai sebagian fitur (mis. EXP-006); masukan selalu 196 fitur.
+        self._columns = [FEATURE_NAMES.index(n) for n in self.feature_names]
+
+    def predict(self, X) -> list[dict[str, float]]:
+        proba = self.clf.predict_proba(X[:, self._columns])
         return [dict(zip(self.classes, map(float, row))) for row in proba]
+
+
+def load_optional_model(
+    path: str | Path,
+    expected_sha256: str,
+    expected_years: dict[str, int],
+) -> GayoModel | None:
+    """
+    K-17: boleh start tanpa file model (return None -> model='missing'),
+    tetapi berhenti (raise RuntimeError) bila file model ada dan hash kosong, hash salah, atau tahun tidak cocok.
+    """
+    p = Path(path)
+    if not p.exists():
+        return None
+    return GayoModel(p, expected_sha256, expected_years)
 ```
 
-**Ambang logika keputusan.** Implementasi langsung Tabel §9.4 (aturan 2–8; aturan 1 diterapkan di Next.js).
+**Mode cache dan mock untuk Demo Day.**
+
+- Kunci cache hasil: SHA-256 dari `geom_hash`, buffer, tahun embedding, tahun kopi, dan versi model. Kunci citra: SHA-256 dari `geom_hash` dan tahun.
+- `mode=live`: GEE berhasil → simpan ke cache. GEE gagal → baca cache. Cache kosong → `error=GEE_AUTH` atau `GEE_TIMEOUT`.
+- `mode=cache`: hanya baca cache. Cache kosong → Next.js memberi Kuning `AI_UNAVAILABLE`. Label UI: "MODE DEMO — DATA TERSIMPAN".
+- `mode=mock`: baca `shared/fixtures/demo_results.json` berdasarkan `geom_hash`, tanpa GEE. Respons selalu `data_source=MOCK`. Label UI: "MODE SIMULASI — DATA CONTOH".
+- `POST /v1/warmup` dijalankan saat gladi resik (`npm run warmup`). Setelah itu, cadangkan `cache/` ke flashdisk.
+
+**Thumbnail 2020 vs tahun saat ini.** Gambar adalah komposit median RGB Sentinel-2 SR Harmonized [19] dengan masker awan Cloud Score+ [20], bukan band embedding (ADR-011). Parameter ada di `ai-service/config.yaml`. Area gambar (`bbox`) ikut disimpan, sehingga UI dapat menggambar garis batas kebun.
 
 ```python
-# ai-service/app/decision.py
-def decide(probs: dict, cos_sim: float, cfg) -> tuple[str, str, str, float]:
-    cls = max(probs, key=probs.get)
-    conf = probs[cls]
-    if conf < cfg.CONFIDENCE_MIN:                 # 0.80
-        return "YELLOW", "LOW_CONFIDENCE", cls, conf
-    if cls == "LAHAN_BARU_DIBUKA":
-        return "RED", "COVER_CHANGE_POST2020", cls, conf
-    if cls == "KOPI_BERPELINDUNG":
-        if cos_sim < cfg.COS_CHANGE_MIN:          # dari kalibrasi EXP-007
-            return "YELLOW", "CHANGE_DETECTED", cls, conf
-        return "GREEN", "STABLE_SHADE_COFFEE", cls, conf
-    if cls == "HUTAN_ALAMI":
-        return "YELLOW", "POINT_IN_FOREST", cls, conf
-    return "YELLOW", "POINT_ON_NONVEG", cls, conf
+# ai-service/app/thumbs.py
+    composite = (
+        ee.ImageCollection(cfg["s2_collection"])
+        .filterBounds(region)
+        .filter(ee.Filter.calendarRange(year, year, "year"))
+        .filter(ee.Filter.calendarRange(cfg["months_start"], cfg["months_end"], "month"))
+        .linkCollection(ee.ImageCollection(cfg["cloud_score_collection"]), [band])
+        .map(lambda img: img.updateMask(img.select(band).gte(cfg["cloud_clear_threshold"])))
+        .median()
+    )
 ```
-
-**Mode cache/mock untuk Demo Day.**
-
-- Kunci cache: `sha256(geometri dibulatkan 6 desimal + buffer + tahun + versi model)` → `cache/<kunci>.json` dan `cache/<plot_id>_<tahun>.png`.
-- `mode=live`: coba GEE → berhasil: simpan ke cache → timeout/galat: baca cache → tidak ada: `error=GEE_TIMEOUT`.
-- `mode=cache`: hanya baca cache; cache kosong → `error=GEE_TIMEOUT` (Next.js → Kuning `AI_UNAVAILABLE`).
-- `mode=mock`: baca `fixtures/demo_results.json` berdasarkan `plot_id`; tidak memanggil GEE. Respons selalu `data_source=MOCK` dan UI menampilkan label "MODE DEMO — DATA TERSIMPAN".
-- `POST /v1/warmup` dijalankan saat gladi resik untuk 12 kebun demo, lalu cek `cache/` dicadangkan ke flashdisk.
-
-**Thumbnail 2020 vs 2025.** `embedding(year).getThumbURL({region, dimensions: 256, bands: [3 band], min, max})` dengan region = bbox kebun + 200 m; tiga band dan rentang warna semu disetel di `config.yaml`. PNG diunduh sekali dan disimpan di cache.
 
 ### 9.3 Spesifikasi fallback Demo Day
 
 | Kondisi | Deteksi | Perilaku sistem | Label UI |
 | --- | --- | --- | --- |
 | GEE lambat/timeout | `GEE_TIMEOUT` atau latensi > `GEE_TIMEOUT_S` | Baca cache per kebun; bila kosong → Kuning `AI_UNAVAILABLE` | "MODE DEMO — DATA TERSIMPAN" bila CACHE |
-| AI Service mati | `/health` gagal / koneksi ditolak | Next.js `AI_MODE=mock` membaca fixture terakhir; tanpa mock → Kuning semua | "MODE DEMO — DATA TERSIMPAN" |
-| Model tidak termuat | 503 `MODEL_NOT_LOADED` | Tidak ada Hijau; tampilkan galat admin | Banner merah |
-| Data tahun hilang | `NO_DATA_YEAR` | Kuning untuk kebun tersebut | Saran "data satelit belum tersedia" |
+| AI Service mati, `AI_MODE=mock` | `/health` gagal / koneksi ditolak | Next.js membaca fixture bersama | "MODE SIMULASI — DATA CONTOH" |
+| AI Service mati, mode lain | `/health` gagal / koneksi ditolak | Semua kebun Kuning `AI_UNAVAILABLE`; 0 Hijau | Label mode yang dipilih |
+| Model tidak termuat | 503 `MODEL_NOT_LOADED` | Semua kebun Kuning; 0 Hijau | Label mode yang dipilih |
+| Data tahun hilang | `NO_DATA_YEAR` | Kuning `AI_NO_DATA` untuk kebun tersebut | Saran "data satelit belum tersedia" |
+| Tahun web dan AI berbeda | `/health` | Run `FAILED` (`YEARS_MISMATCH`) | Banner run gagal |
 
 ### 9.4 Tabel keputusan lampu
 
-Aturan dievaluasi berurutan; aturan pertama yang cocok menentukan status.
+Aturan dievaluasi berurutan; aturan pertama yang cocok menentukan status. Satu-satunya implementasi ada di `web/lib/decision/merge.ts` (ADR-014).
 
 | Urutan | Kondisi | Status | `reason_code` | Saran aksi (teks layar) |
 | --- | --- | --- | --- | --- |
-| 1 | Sanitizer menemukan galat ERROR | Kuning | `GEOM_*` (lihat §8.2) | "Perbaiki data kebun ini dulu: [detail galat]." |
-| 2 | AI gagal / timeout dan tidak ada cache | Kuning | `AI_UNAVAILABLE` | "Pemeriksaan satelit tertunda. Coba lagi saat sinyal baik." |
-| 3 | Keyakinan model < 0,80 | Kuning | `LOW_CONFIDENCE` | "Hasil belum yakin. Foto kebun dan ambil ulang titik di tengah kebun." |
-| 4 | Kelas = Lahan Terbuka/Baru Dibuka | Merah | `COVER_CHANGE_POST2020` | "Ada tanda pembukaan lahan setelah 2020. Wajib cek lapangan sebelum kopi dijual ke pembeli Eropa." |
-| 5 | Kelas = Kopi Berpelindung dan cosine ≥ ambang perubahan | Hijau | `STABLE_SHADE_COFFEE` | "Aman. Kebun siap masuk paket bukti." |
-| 6 | Kelas = Kopi Berpelindung tetapi cosine < ambang perubahan | Kuning | `CHANGE_DETECTED` | "Ada perubahan tutupan. Cek ringan: peremajaan kopi atau pembukaan baru?" |
-| 7 | Kelas = Hutan Alami Gayo | Kuning | `POINT_IN_FOREST` | "Titik jatuh di hutan. Pastikan titik diambil di dalam kebun." |
-| 8 | Kelas = Non-Vegetasi | Kuning | `POINT_ON_NONVEG` | "Titik jatuh di rumah/jalan. Ambil ulang titik di dalam kebun." |
+| 1 | Sanitizer menemukan galat ERROR | Kuning | `GEOM_*` atau `CONSENT_MISSING` (§8.2) | Kalimat per kode di `shared/contracts/reason-codes.md` |
+| 2 | Tidak ada hasil AI, `GEE_TIMEOUT`, atau `GEE_AUTH` | Kuning | `AI_UNAVAILABLE` | "Pemeriksaan satelit tertunda karena layanan AI atau GEE tidak tersedia. Coba lagi nanti." |
+| 3 | AI menjawab `NO_DATA_YEAR` | Kuning | `AI_NO_DATA` | "Data satelit untuk tahun acuan belum tersedia di lokasi kebun ini." |
+| 4 | AI menjawab `GEOMETRY_INVALID` | Kuning | `AI_GEOMETRY_INVALID` | "Geometri ditolak oleh layanan satelit; periksa ulang batas kebun." |
+| 5 | Keyakinan model < `CONFIDENCE_MIN` (0,80) | Kuning | `LOW_CONFIDENCE` | "Hasil AI belum cukup yakin. Foto kebun dan ambil ulang titik di tengah kebun." |
+| 6 | Kelas = `LAHAN_BARU_DIBUKA` | Merah | `COVER_CHANGE_POST2020` | "Ada tanda pembukaan lahan setelah 2020. Wajib cek lapangan sebelum kopi dijual ke pembeli Eropa." |
+| 7 | Kelas = `KOPI_BERPELINDUNG` dan `COS_CHANGE_MIN` kosong | Kuning | `THRESHOLD_UNCALIBRATED` | "Ambang perubahan tutupan belum dikalibrasi; kebun ditahan sementara di status Kuning." |
+| 8 | Kelas = `KOPI_BERPELINDUNG` dan `cos_sim` ≥ `COS_CHANGE_MIN` | Hijau | `STABLE_SHADE_COFFEE` | "Aman. Kopi berpelindung stabil; kebun siap masuk paket bukti." |
+| 9 | Kelas = `KOPI_BERPELINDUNG` dan `cos_sim` < `COS_CHANGE_MIN` | Kuning | `CHANGE_DETECTED` | "Ada perubahan tutupan pada kebun kopi. Cek ringan: peremajaan kopi atau pembukaan baru?" |
+| 10 | Kelas = `HUTAN_ALAMI` | Kuning | `POINT_IN_FOREST` | "Titik jatuh di tutupan hutan alami. Pastikan titik diambil di dalam kebun kopi." |
+| 11 | Kelas = `NON_VEGETASI` | Kuning | `POINT_ON_NONVEG` | "Titik jatuh di area non-vegetasi (rumah/jalan). Ambil ulang titik di dalam kebun." |
 
-Status Hijau tidak pernah diberikan tanpa hasil AI yang valid. Ambang perubahan cosine dikalibrasi dari data latih (File 05) dan disimpan di `ai-service/config.yaml`.
+```ts
+// web/lib/decision/merge.ts
+export function decideTrafficLight(
+  sanitizerIssues: SanitizerIssue[],
+  aiResult: AiResultInput | null,
+  cfg: DecisionConfig = {
+    confidenceMin: RULES.decision.confidenceMin,
+    cosChangeMin: RULES.decision.cosChangeMin,
+  },
+): DecisionOutput {
+  // 1. Ada isu sanitizer ERROR (termasuk CONSENT_MISSING)
+  const firstError = sanitizerIssues.find((i) => i.severity === 'ERROR');
+  if (firstError) {
+    return { light: 'YELLOW', reason_code: firstError.code };
+  }
+
+  // 2. Tidak ada hasil AI / GEE_TIMEOUT / GEE_AUTH / ai-service mati tanpa mock
+  if (
+    !aiResult ||
+    aiResult.error === 'GEE_TIMEOUT' ||
+    aiResult.error === 'GEE_AUTH'
+  ) {
+    return { light: 'YELLOW', reason_code: 'AI_UNAVAILABLE' };
+  }
+
+  // 3. NO_DATA_YEAR
+  if (aiResult.error === 'NO_DATA_YEAR') {
+    return { light: 'YELLOW', reason_code: 'AI_NO_DATA' };
+  }
+
+  // 4. GEOMETRY_INVALID
+  if (aiResult.error === 'GEOMETRY_INVALID') {
+    return { light: 'YELLOW', reason_code: 'AI_GEOMETRY_INVALID' };
+  }
+
+  const conf = aiResult.confidence ?? 0;
+  const cls = aiResult.class_pred;
+
+  // 5. Keyakinan < CONFIDENCE_MIN (0.80)
+  if (!cls || conf < cfg.confidenceMin) {
+    return { light: 'YELLOW', reason_code: 'LOW_CONFIDENCE' };
+  }
+
+  // 6. LAHAN_BARU_DIBUKA
+  if (cls === 'LAHAN_BARU_DIBUKA') {
+    return { light: 'RED', reason_code: 'COVER_CHANGE_POST2020' };
+  }
+
+  // 7-9. KOPI_BERPELINDUNG
+  if (cls === 'KOPI_BERPELINDUNG') {
+    if (cfg.cosChangeMin === null || !Number.isFinite(cfg.cosChangeMin)) {
+      return { light: 'YELLOW', reason_code: 'THRESHOLD_UNCALIBRATED' };
+    }
+    const cosSim = aiResult.features?.cos_sim ?? -1;
+    if (cosSim >= cfg.cosChangeMin) {
+      return { light: 'GREEN', reason_code: 'STABLE_SHADE_COFFEE' };
+    }
+    return { light: 'YELLOW', reason_code: 'CHANGE_DETECTED' };
+  }
+
+  // 10. HUTAN_ALAMI
+  if (cls === 'HUTAN_ALAMI') {
+    return { light: 'YELLOW', reason_code: 'POINT_IN_FOREST' };
+  }
+
+  // 11. NON_VEGETASI
+  return { light: 'YELLOW', reason_code: 'POINT_ON_NONVEG' };
+}
+```
+
+Status Hijau tidak pernah diberikan tanpa hasil AI yang valid. `COS_CHANGE_MIN` dikalibrasi dari data latih (EXP-007, File 05) dan diisi di `web/.env`, yang dibaca `web/config/rules.ts`. Selama nilainya kosong, tidak ada kebun Hijau.
 
 ### 9.5 Generator ekspor
 
-**GeoJSON.** `FeatureCollection` RFC 7946, CRS WGS84, urutan koordinat `[lon, lat]`, setiap angka `toFixed(6)` (EUDR mensyaratkan minimal 6 desimal [1]), cincin luar poligon berlawanan jarum jam (`turf.rewind`), kebun < 4 ha sebagai `Point`, ≥ 4 ha sebagai `Polygon`.
+**GeoJSON.** `FeatureCollection` RFC 7946, CRS WGS84, urutan koordinat `[lon, lat]`, setiap angka `toFixed(6)` (EUDR mensyaratkan minimal 6 desimal [1]), cincin luar poligon berlawanan jarum jam. Tipe geometri tersimpan dipertahankan: titik tetap `Point` dan poligon tetap `Polygon` (ADR-018). Ekspor dari run mock menambah `"simulation": true`.
 
 ```json
 {
@@ -1297,7 +1636,8 @@ Status Hijau tidak pernah diberikan tanpa hasil AI yang valid. Ambang perubahan 
         "check_status": "GREEN",
         "check_date": "2026-12-31",
         "cutoff_date": "2020-12-31",
-        "model_version": "xgb_gayo_v0.3",
+        "model_version": "<versi model>",
+        "simulation": true,
         "producer_name": null
       }
     }
@@ -1305,7 +1645,7 @@ Status Hijau tidak pernah diberikan tanpa hasil AI yang valid. Ambang perubahan 
 }
 ```
 
-`producer_name` hanya diisi bila pengguna mencentang "Sertakan nama petani" dan petani berstatus `GRANTED`. Nilai contoh adalah placeholder.
+`simulation` hanya ada pada ekspor dari run mock. `producer_name` hanya diisi bila pengguna mencentang "Sertakan nama petani", petani berstatus `GRANTED`, dan `name_consent = 1`. Nilai contoh adalah placeholder.
 
 **Tata letak PDF ringkas (A4, 1–2 halaman, `pdfkit`).**
 
@@ -1313,36 +1653,38 @@ Status Hijau tidak pernah diberikan tanpa hasil AI yang valid. Ambang perubahan 
 2. Ringkasan: total kebun, Hijau/Kuning/Merah, jumlah yang masuk GeoJSON.
 3. Peta mini vektor: titik/poligon digambar dalam bingkai bbox lot, berwarna lampu (tanpa ubin peta, agar ringan dan offline).
 4. Tabel kebun: kode kebun, desa, mode, luas, status, alasan singkat.
-5. Metodologi singkat: data AlphaEarth [12] dan FDP Coffee [13], tahun acuan 2020 vs 2025, model dan versinya.
+5. Metodologi singkat: data AlphaEarth [12] dan FDP Coffee [13], tahun acuan dari konfigurasi run, model dan versinya.
 6. Pernyataan: "Hasil ini adalah pra-pemeriksaan untuk membantu koperasi. Uji tuntas EUDR tetap menjadi tanggung jawab operator."
 7. Integritas: SHA-256 file GeoJSON, kolom tanda tangan pengurus.
 
 ## 10. Requirements Traceability Matrix
 
-| Req. ID | API endpoint | Modul / file | Test case ID (File 05) |
-| --- | --- | --- | --- |
-| FR-01 | POST /api/lots | web/app/api/lots | — |
-| FR-02 | POST /api/lots/{id}/import | web/lib/validation, sanitizer | TC-01, TC-02 |
-| FR-03 | POST /api/plots | web/components/GpsCaptureButton | TC-03 |
-| FR-04 | POST /api/plots | web/lib/sanitizer/rules.ts | TC-04 |
-| FR-05 | POST /api/sync | web/lib/offline/* | TC-05, TC-06, TC-07 |
-| FR-06 | POST /api/lots/{id}/check | web/lib/sanitizer/* | TC-08 … TC-13 |
-| FR-07 | POST /api/lots/{id}/check | web/lib/ai/client.ts | TC-14 |
-| FR-08 | POST /v1/verify | web/lib/ai/client.ts; ai-service/app/security.py | TC-14, TC-17 |
-| FR-09 | POST /v1/verify | ai-service/app/features.py, gee_client.py | EXP-HO (File 05/08) |
-| FR-10 | GET /health | ai-service/app/model.py | TC-14 (pra-syarat) |
-| FR-11 | POST /v1/verify; GET /api/lots/{id}/check/{runId} | ai-service/app/decision.py; web/lib/decision/merge.ts | TC-15, TC-18, TC-19, TC-20 |
-| FR-12 | GET /api/lots/{id} | web/lib/messages.id.ts | TC-19 |
-| FR-13 | POST /api/lots/{id}/export | web/lib/export/* | TC-21, TC-22, TC-23 |
-| FR-14 | GET /api/plots/{id}/compare; GET /v1/thumbs/{file} | ai-service/app/gee_client.py | TC-24 |
-| FR-15 | POST /api/lots/{id}/check (mode) | web/lib/ai/client.ts; ai-service/app/cache.py | TC-16 |
-| FR-16 | semua route lot/ekspor | web/lib/db/queries/* | SEC-04 |
-| FR-17 | POST /api/lots/{id}/export dll. | web/lib/db/queries/audit.ts | SEC-06 |
-| FR-18 | POST /api/auth/login; semua route | web/lib/auth/session.ts | SEC-02 |
-| FR-19 | POST /v1/warmup | ai-service/app/main.py | Gladi resik (File 03 §6) |
-| FR-20 | GET /api/lots/{id}; GET …/check/{runId} | web/app/lots/[id]/page.tsx | Uji sistem |
-| NFR-08 | POST /v1/verify (payload) | web/lib/ai/client.ts | SEC-03, SEC-05 |
-| NFR-09 | semua | web/lib/db/queries/*; .gitignore | SEC-01, SEC-07 |
+| Req. ID | Nama Kebutuhan | API Endpoint | Modul / Berkas | Test Case / Uji |
+| --- | --- | --- | --- | --- |
+| FR-01 | Membuat & melihat lot | `GET/POST /api/lots` | `web/app/api/lots/route.ts`, `lib/db/queries/lots.ts` | `smoke-e2e.ts` |
+| FR-02 | Impor CSV/GeoJSON | `POST /api/lots/{id}/import` | `web/app/api/lots/[id]/import/route.ts` | `TC-01`, `TC-02`, `smoke-e2e.ts` |
+| FR-03 | Ambil titik GPS | `POST /api/plots` | `web/app/lapangan/page.tsx` | `TC-03` |
+| FR-04 | Mode WALK ≥ 4 ha | `POST /api/plots`, `/api/sync` | `web/app/lapangan/page.tsx`, `lib/sanitizer/rules.ts` | `TC-04`, `sanitizer.test.ts` |
+| FR-05 | Antrean offline + `lot_id` + bootstrap | `GET /api/field/bootstrap`, `POST /api/sync` | `web/lib/offline/*`, `public/sw.js` | `TC-05..07`, `TC-30` |
+| FR-06 | Auto-Sanitizer (termasuk `GEOM_LATLON_SWAPPED`, lubang) | `POST /api/lots/{id}/check` | `web/lib/sanitizer/*`, `lib/geo/*` | `TC-08..13`, `sanitizer.test.ts`, `TC-31` |
+| FR-07 | Gerbang sebelum AI | `POST /api/lots/{id}/check` | `web/lib/runs/runner.ts` | `TC-14`, `smoke-e2e.ts` |
+| FR-08 | Panggilan AI per batch | `POST /v1/verify` | `web/lib/ai/client.ts`, `ai-service/app/security.py` | `TC-14`, `TC-17`, `test_ai_service.py` |
+| FR-09 | Fitur satelit netral tahun | `POST /v1/verify` | `ai-service/app/features.py`, `gee_client.py` | `test_ai_service.py`, `EXP-HO`, `TC-32` |
+| FR-10 | Integritas model & tahun | `GET /health` | `ai-service/app/model.py` | `test_ai_service.py`, `TC-33` |
+| FR-11 | Keputusan lampu tunggal + fail-safe | `GET /api/lots/{id}/check/{runId}` | `web/lib/decision/merge.ts`, `config/rules.ts` | `TC-15`, `TC-18..20`, `decision.test.ts`, `TC-28` |
+| FR-12 | Teks saran Bahasa Indonesia | `GET /api/lots/{id}` | `web/lib/messages.id.ts` | `decision.test.ts` |
+| FR-13 | Paket bukti GeoJSON 6 desimal + PDF | `POST /api/lots/{id}/export`, `GET /api/evidence/...` | `web/lib/export/*`, `lib/geo/serialize.ts` | `TC-21..23`, `export.test.ts`, `smoke-e2e.ts`, `TC-26` |
+| FR-14 | Visual Sentinel-2 + proxy | `GET /api/plots/{id}/thumb/{which}`, `/v1/thumbs/{key}` | `ai-service/app/thumbs.py`, `app/api/plots/[id]/thumb/` | `TC-24` |
+| FR-15 | Mode AI (`live`/`cache`/`mock`) & label | `POST /api/lots/{id}/check` | `web/components/AiModeBadge.tsx`, `lib/ai/*` | `TC-16`, `smoke-e2e.ts`, `TC-27` |
+| FR-16 | Manajemen persetujuan & `name_consent` | `GET/POST /api/farmers`, `PATCH /api/farmers/{id}/consent` | `web/lib/db/queries/farmers.ts`, `app/anggota/page.tsx` | `SEC-04`, `TC-25`, `TC-26` |
+| FR-17 | Jejak audit | semua mutasi sensitif | `web/lib/db/queries/audit.ts` | `SEC-06` |
+| FR-18 | Login koperasi + PIN + lockout | `POST /api/auth/login` | `web/lib/auth/*` | `SEC-02`, `TC-29`, `SEC-08` |
+| FR-19 | Warmup cache | `POST /v1/warmup` | `ai-service/app/main.py`, `web/scripts/warmup.ts` | Gladi resik |
+| FR-20 | Ringkasan lot & polling `check_runs` | `GET /api/lots/{id}` | `web/app/lots/[id]/page.tsx`, `lib/db/queries/runs.ts` | `smoke-e2e.ts` |
+| FR-21 | Bootstrap lapangan (petani, lot, ambang) | `GET /api/field/bootstrap` | `web/app/api/field/bootstrap/route.ts`, `lib/offline/*` | `TC-05`, `TC-30` |
+| NFR-08 | Privasi tanpa identitas ke AI | `POST /v1/verify` | `web/lib/ai/client.ts` | `SEC-03`, `SEC-05` |
+| NFR-09 | SQL terparameterisasi & `.gitignore` | semua query | `web/lib/db/queries/*`, `.gitignore` | `SEC-01`, `SEC-07` |
+| NFR-13 | Fungsi murni & satu file aturan | — | `web/config/rules.ts`, `lib/sanitizer/*`, `lib/decision/*` | `npm test`, `pytest` |
 
 ## 11. Monorepo, .env.example, Local Setup Runbook, dan Sprint 3 Hari
 
@@ -1350,90 +1692,48 @@ Status Hijau tidak pernah diberikan tanpa hasil AI yang valid. Ambang perubahan 
 
 ```text
 jejak-gayo/
-├─ README.md                     # ringkas + tautan ke runbook
-├─ .gitignore                    # .env, secrets/, data/*.db, cache/, models/*.pkl (opsional)
+├─ README.md
+├─ docs/                         # fitur F0–F6, hasil, ADR, runbook, status, dokumen lomba
+├─ shared/
+│  ├─ contracts/openapi.yaml     # kontrak kedua layanan
+│  ├─ contracts/reason-codes.md  # kode dan kalimat saran
+│  └─ fixtures/demo_results.json # mock bersama, dikunci geom_hash
 ├─ web/                          # Next.js App Router (UI + API + SQLite + Turf.js)
 │  ├─ .env.example
-│  ├─ package.json
-│  ├─ next.config.mjs            # serverExternalPackages: ['better-sqlite3']
+│  ├─ config/rules.ts            # satu-satunya sumber ambang
 │  ├─ app/
-│  │  ├─ layout.tsx
 │  │  ├─ page.tsx                # daftar lot
-│  │  ├─ login/page.tsx          # login PIN
-│  │  ├─ lapangan/page.tsx       # mode petugas (mobile, offline)
-│  │  ├─ lots/[id]/page.tsx      # Layar 1 dashboard
-│  │  ├─ lots/[id]/input/page.tsx
-│  │  ├─ lots/[id]/map/page.tsx
-│  │  └─ api/
-│  │     ├─ auth/login/route.ts
-│  │     ├─ lots/route.ts
-│  │     ├─ lots/[id]/route.ts
-│  │     ├─ lots/[id]/import/route.ts
-│  │     ├─ lots/[id]/check/route.ts
-│  │     ├─ lots/[id]/check/[runId]/route.ts
-│  │     ├─ lots/[id]/export/route.ts
-│  │     ├─ plots/route.ts
-│  │     ├─ plots/[id]/compare/route.ts
-│  │     ├─ sync/route.ts
-│  │     └─ evidence/[file]/route.ts  # unduh file bukti, cek kepemilikan
-│  ├─ components/                # komponen I.4
+│  │  ├─ login/  anggota/  lapangan/
+│  │  ├─ lots/[id]/              # dashboard, input/, map/
+│  │  └─ api/                    # auth, farmers, field/bootstrap, lots, plots, sync, evidence
+│  ├─ components/                # AppNav, AiModeBadge, TrafficLightChip, SatelliteThumb
 │  ├─ lib/
-│  │  ├─ db/
-│  │  │  ├─ connection.ts        # singleton better-sqlite3
-│  │  │  ├─ migrate.ts           # runner migrasi
-│  │  │  ├─ migrations/001_init.sql   # DDL §8.1
-│  │  │  └─ queries/             # lots.ts, plots.ts, checks.ts, audit.ts
-│  │  ├─ sanitizer/
-│  │  │  ├─ index.ts             # sanitizeLot()
-│  │  │  ├─ rules.ts             # tiap aturan = fungsi murni
-│  │  │  ├─ codes.ts             # kode galat + severity
-│  │  │  └─ config.ts            # ambang (dari env)
-│  │  ├─ ai/client.ts            # panggil FastAPI, batching, timeout, mode
-│  │  ├─ decision/merge.ts       # gabung sanitizer + AI → status akhir
-│  │  ├─ messages.id.ts          # reason_code → teks Indonesia
-│  │  ├─ export/geojson.ts
-│  │  ├─ export/pdf.ts
-│  │  ├─ offline/queue.ts        # IndexedDB (idb) — hanya di client
-│  │  ├─ offline/sync.ts         # strategi sinkron NFR-03
-│  │  ├─ auth/session.ts
-│  │  └─ validation/schemas.ts   # zod
-│  ├─ data/
-│  │  ├─ boundaries/aceh_tengah_bener_meriah.geojson   # batas resmi, sumber + lisensi dicatat
-│  │  ├─ templates/template_kebun.csv
-│  │  ├─ seed/demo_lot.csv       # 12 kebun demo (koordinat dari set uji)
-│  │  └─ evidence/               # keluaran ekspor (gitignored)
-│  ├─ scripts/seed.ts
-│  └─ tests/                     # vitest: sanitizer, decision, export
+│  │  ├─ ai/                     # client.ts, mock.ts
+│  │  ├─ auth/                   # password.ts, session.ts
+│  │  ├─ db/                     # connection.ts, migrate.ts, migrations/, queries/
+│  │  ├─ decision/merge.ts       # satu-satunya penentu lampu
+│  │  ├─ export/                 # geojson.ts, pdf.ts, minimap.ts, hash.ts
+│  │  ├─ geo/                    # normalize.ts, hash.ts, serialize.ts, boundary.ts, project.ts
+│  │  ├─ offline/                # queue.ts, sync.ts, backoff.ts
+│  │  ├─ runs/runner.ts          # job cek in-process
+│  │  ├─ sanitizer/              # index.ts, rules.ts, codes.ts
+│  │  ├─ validation/schemas.ts
+│  │  └─ messages.id.ts
+│  ├─ public/sw.js
+│  ├─ data/                      # boundaries/, templates/, seed/, evidence/ (gitignored)
+│  ├─ scripts/                   # migrate, seed, smoke-e2e, uji-penerimaan, warmup, gen-mock-fixtures
+│  └─ tests/                     # Vitest
 └─ ai-service/                   # Python FastAPI
-   ├─ .env.example
-   ├─ requirements.txt
-   ├─ config.yaml                # ambang keputusan, buffer, tahun
-   ├─ app/
-   │  ├─ main.py                 # FastAPI app, lifespan: init GEE + load model
-   │  ├─ settings.py             # pydantic-settings
-   │  ├─ security.py             # verifikasi X-Internal-Key
-   │  ├─ schemas.py              # Pydantic request/response (§8.3)
-   │  ├─ gee_client.py           # auth + ekstraksi fitur + thumbnail
-   │  ├─ features.py             # ΔE, cosine, euclid, vektor fitur
-   │  ├─ model.py                # muat & prediksi xgboost_gayo.pkl
-   │  ├─ decision.py             # aturan lampu C.2
-   │  ├─ cache.py                # cache JSON + PNG
-   │  └─ mock.py                 # fixture deterministik
-   ├─ models/xgboost_gayo.pkl
-   ├─ fixtures/demo_results.json
-   ├─ cache/                     # gitignored
-   ├─ secrets/                   # gitignored: gee-key.json
-   ├─ training/
-   │  ├─ labels/samples_v1.csv   # id, lat, lon, label, labeler_a, labeler_b, block_id
-   │  ├─ 01_extract_features.py
-   │  ├─ 02_spatial_cv.py        # XGBoost vs RF, blok 5-fold
-   │  ├─ 03_benchmark_whisp.py
-   │  ├─ 04_train_final.py       # simpan pkl + sha256 + metrics.json
-   │  └─ experiments/EXP-xxx/    # artefak per eksperimen (File 08 §3)
-   └─ tests/                     # pytest: decision, features, endpoint
+   ├─ .env.example, requirements.txt
+   ├─ config.yaml                # parameter visual Sentinel-2
+   ├─ app/                       # main, settings, security, schemas, errors, gee_client, features, model, thumbs, cache, mock
+   ├─ models/  cache/  secrets/  # isi tidak di-commit
+   ├─ scripts/check_datasets.py
+   ├─ training/                  # common.py, 01..04, labels/, experiments/
+   └─ tests/                     # pytest
 ```
 
-### 11.2 Environment variables, runbook, dan sprint
+### 11.2 Environment variables
 
 **`web/.env.example`**
 
@@ -1441,20 +1741,27 @@ jejak-gayo/
 # Basis data & file
 DATABASE_PATH=./data/jejak.db
 EVIDENCE_DIR=./data/evidence
-BOUNDARY_GEOJSON=./data/boundaries/aceh_tengah_bener_meriah.geojson
+BOUNDARY_GEOJSON=./data/boundaries/aceh_tengah_bener_meriah.DEV_PLACEHOLDER.geojson
 
 # Layanan AI
-AI_SERVICE_URL=http://localhost:8000
-AI_INTERNAL_KEY=ganti-dengan-string-acak-panjang
-AI_MODE=live                 # live | cache | mock
+AI_SERVICE_URL=http://127.0.0.1:8000
+AI_INTERNAL_KEY=dev-internal-key-ganti-di-produksi
+AI_MODE=mock
 AI_TIMEOUT_MS=90000
 AI_BATCH_SIZE=25
 
-# Sesi
-SESSION_SECRET=ganti-dengan-32-byte-acak
-SESSION_TTL_HOURS=12
+# Tahun data (harus cocok dengan ai-service /health)
+BASELINE_YEAR=2020
+EMBEDDING_YEAR=2025
+COFFEE_YEAR=2024
 
-# Ambang sanitizer (default awal, kalibrasi saat clinic)
+# Sesi & keamanan login
+SESSION_SECRET=dev-session-secret-minimal-32-byte-panjangnya
+SESSION_TTL_HOURS=12
+LOGIN_MAX_FAILED=5
+LOGIN_LOCK_MINUTES=15
+
+# Ambang sanitizer & keputusan (default awal, kalibrasi saat clinic)
 POLYGON_REQUIRED_HA=4
 AREA_MIN_HA=0.05
 AREA_MAX_HA=20
@@ -1462,6 +1769,12 @@ AREA_MISMATCH_RATIO=0.5
 OVERLAP_MIN_M2=100
 DUP_POINT_M=20
 GPS_ACCURACY_WARN_M=30
+CONFIDENCE_MIN=0.80
+COS_CHANGE_MIN=
+
+# Parameter WALK lapangan
+WALK_MAX_ACCURACY_M=20
+WALK_MIN_STEP_M=5
 
 # Peta & log
 NEXT_PUBLIC_MAP_TILE_URL=https://tile.openstreetmap.org/{z}/{x}/{y}.png
@@ -1472,61 +1785,65 @@ LOG_COORD_PRECISION=3
 **`ai-service/.env.example`**
 
 ```bash
-AI_INTERNAL_KEY=ganti-dengan-string-acak-panjang   # sama dengan web/
+AI_INTERNAL_KEY=dev-internal-key-ganti-di-produksi
+AI_MODE_DEFAULT=mock
 
 # Google Earth Engine (Service Account)
-GEE_SERVICE_ACCOUNT=nama-sa@proyek-anda.iam.gserviceaccount.com
+GEE_SERVICE_ACCOUNT=
 GEE_KEY_FILE=./secrets/gee-key.json
-GEE_PROJECT=proyek-anda
+GEE_PROJECT=
 GEE_TIMEOUT_S=45
 
-# Dataset (cek ID & band di katalog [13], [12])
+# Dataset (wajib diverifikasi via scripts/check_datasets.py saat kredensial tersedia)
 EMBEDDING_COLLECTION=GOOGLE/SATELLITE_EMBEDDING/V1/ANNUAL
 FDP_COFFEE_ASSET=projects/forestdatapartnership/assets/coffee/model_2026a
 FDP_COFFEE_BAND=probability
+S2_COLLECTION=COPERNICUS/S2_SR_HARMONIZED
+CLOUD_SCORE_COLLECTION=GOOGLE/CLOUD_SCORE_PLUS/V1/S2_HARMONIZED
 BASELINE_YEAR=2020
-CURRENT_YEAR=2025
+EMBEDDING_YEAR=2025
+COFFEE_YEAR=2024
 DEFAULT_BUFFER_M=30
 
-# Model & keputusan
+# Model
 MODEL_PATH=./models/xgboost_gayo.pkl
 MODEL_SHA256=
-CONFIDENCE_MIN=0.80
-COS_CHANGE_MIN=              # isi dari EXP-007
 
-# Cache & mode
+# Cache & fixture bersama
 CACHE_DIR=./cache
-FIXTURES_PATH=./fixtures/demo_results.json
+FIXTURES_PATH=../shared/fixtures/demo_results.json
+CONFIG_YAML_PATH=./config.yaml
 LOG_LEVEL=info
 ```
 
+`BASELINE_YEAR`, `EMBEDDING_YEAR`, `COFFEE_YEAR`, dan `AI_INTERNAL_KEY` harus sama di kedua berkas.
+
 ### 11.3 Local setup runbook
 
-1. Prasyarat: Node.js 20 LTS, Python 3.11, Git; proyek Google Cloud yang terdaftar Earth Engine (penggunaan riset/non-komersial) dan Service Account berkunci JSON.
-2. Klon repositori, salin `.env.example` → `.env` di `web/` dan `ai-service/`, isi nilai, letakkan kunci di `ai-service/secrets/gee-key.json`.
+Langkah lengkap untuk Windows, macOS, dan Linux ada di `docs/runbook/setup-lokal.md`. Ringkasnya:
+
+1. Pasang Node.js 20 LTS dan Python 3.11 atau lebih baru.
+2. Salin `.env.example` menjadi `.env` di `web/` dan `ai-service/`.
 3. AI service:
 
    ```bash
    cd ai-service
    python -m venv .venv && source .venv/bin/activate
-   pip install -r requirements.txt   # fastapi uvicorn[standard] pydantic-settings earthengine-api xgboost scikit-learn numpy pandas joblib pillow pyyaml requests
-   sha256sum models/xgboost_gayo.pkl # salin ke MODEL_SHA256
-   uvicorn app.main:app --host 0.0.0.0 --port 8000
-   curl http://localhost:8000/health  # harus: gee=ok, model=loaded
+   pip install -r requirements.txt
+   uvicorn app.main:app --host 127.0.0.1 --port 8000
    ```
 4. Web:
 
    ```bash
    cd web
-   npm install
-   npm run db:migrate   # menjalankan lib/db/migrate.ts
-   npm run db:seed      # koperasi contoh, 2 pengguna, lot demo dari data/seed/demo_lot.csv
-   npm run dev          # http://localhost:3000
+   npm ci
+   npm run db:migrate
+   npm run db:seed
+   npm run dev
    ```
-5. Uji ambil GPS di ponsel butuh HTTPS: pakai VPS dengan TLS, atau terowongan HTTPS ke laptop.
-6. Uji: `npm test` (Vitest: sanitizer, decision merge, export) dan `pytest` di `ai-service/`.
-7. Sebelum demo: `curl -X POST localhost:8000/v1/warmup -H "X-Internal-Key: ..." -d @fixtures/demo_plot_ids.json`, lalu uji ulang dengan `AI_MODE=cache` dan Wi-Fi dimatikan.
-8. Masalah umum: `better-sqlite3` gagal build → pastikan versi Node sesuai dan alat build terpasang; `ee.EEException` izin → periksa peran Service Account dan `GEE_PROJECT`; peta kosong → periksa URL ubin dan atribusi.
+5. Uji GPS di ponsel membutuhkan HTTPS: `npm run dev:https`, VPS dengan TLS, atau terowongan HTTPS.
+6. Uji: `npm test`, `npm run smoke:e2e`, dan `npm run uji:penerimaan` di `web/`; `pytest` di `ai-service/`.
+7. Sebelum demo: jalankan `npm run warmup`, lalu uji ulang dengan `AI_MODE=cache` dan Wi-Fi dimatikan.
 
 ### 11.4 Sprint plan 3 hari hackathon
 
@@ -1534,12 +1851,12 @@ LOG_LEVEL=info
 
 | Hari | Blok waktu | Full-stack (web/) | ML Engineer (ai-service/) | GIS/Validasi & Bisnis | Definition of done |
 | --- | --- | --- | --- | --- | --- |
-| Hari 1 — 29 Des | Pagi | Repo, migrasi DDL, koneksi DB, login PIN, seed | Ekstraksi fitur E2020/E2025/FDP untuk seluruh sampel (`01_extract_features.py`) | Finalisasi file batas kabupaten, CSV demo 12 kebun, template CSV | `npm run dev` + `/health` hijau |
+| Hari 1 — 29 Des | Pagi | Repo, migrasi DDL, koneksi DB, login PIN, seed | Ekstraksi fitur netral tahun untuk seluruh sampel (`01_extract_features.py`) | Finalisasi file batas kabupaten, CSV demo 12 kebun, template CSV | `npm run dev` + `/health` hijau |
 | Hari 1 — 29 Des | Siang | Halaman lot + impor CSV/GeoJSON + tabel kebun | Spatial CV XGBoost vs RF (`02_spatial_cv.py`), isi H.2 EXP-002/003 | Uji kegunaan form input dengan 1–2 pengguna | TC-01, 02 lulus |
-| Hari 1 — 29 Des | Malam | Mode lapangan: GPS, gambar poligon, antrean IndexedDB + `/api/sync` | Kerangka FastAPI: schemas, security, `/v1/verify` mock | Teks saran aksi `messages.id.ts` | TC-03–07 lulus; mock verify menjawab |
-| Hari 2 — 30 Des | Pagi | `ai/client.ts` batching + polling status cek | `gee_client.py` live + cache, `features.py`, `model.py`, `decision.py` | Uji ulang label yang diragukan | TC-14, 16, 17 lulus |
+| Hari 1 — 29 Des | Malam | Mode lapangan: GPS, mode WALK, antrean IndexedDB + `/api/sync` | Kerangka FastAPI: schemas, security, `/v1/verify` mock | Teks saran aksi `messages.id.ts` | TC-03–07 lulus; mock verify menjawab |
+| Hari 2 — 30 Des | Pagi | `ai/client.ts` batching + polling status cek | `gee_client.py` live + cache, `features.py`, `model.py` | Uji ulang label yang diragukan | TC-14, 16, 17 lulus |
 | Hari 2 — 30 Des | Siang | Sanitizer Turf.js lengkap + uji unit; merge status | EXP-004–007 (fitur perubahan, FDP, ablasi, kalibrasi ambang) | Draf pitch deck slide 1–6 | TC-08–13, 18–20 lulus |
-| Hari 2 — 30 Des | Malam | Peta lampu, panel detail, ekspor GeoJSON + PDF | Thumbnail 2020/2025, `/v1/warmup`, latih model final + hash | Isi BMC & risiko final | TC-21–24 lulus; model final termuat |
+| Hari 2 — 30 Des | Malam | Peta lampu, panel detail, ekspor GeoJSON + PDF | Thumbnail Sentinel-2, `/v1/warmup`, latih model final + hash | Isi BMC & risiko final | TC-21–24 lulus; model final termuat |
 | Hari 3 — 31 Des | Pagi | Uji end-to-end + SEC-01–07; perbaikan bug | EXP-HO: hold-out + benchmark FPR vs peta global & Whisp (`03_benchmark_whisp.py`) | Uji operasional ≤ 5 menit (E.3) | Rekap E.5 terisi |
 | Hari 3 — 31 Des | Siang | Bekukan kode (tag `demo-day`), deploy VPS, salin cache ke flashdisk | Warmup cache 12 kebun; uji mode cache tanpa internet | Slide 8 diisi angka uji; latihan Q&A | Gladi resik 5 menit × 2 tanpa galat |
 | Hari 3 — 31 Des | Sore | Demo Day: operator aplikasi | Demo Day: menjawab Q&A teknis | Demo Day: presenter | Logbook H.1 lengkap |
@@ -1559,3 +1876,5 @@ Aturan sprint: fitur P1/P2 dikerjakan hanya bila semua P0 sudah lulus uji. Setia
 [16] FAO Open Foris, "openforis-whisp: What is in that plot?," *Python Package Index (PyPI)*. [Daring]. Tersedia: https://pypi.org/project/openforis-whisp/ [Diakses: 15 Des. 2026].  
 [17] Kementerian Riset, Teknologi, dan Pendidikan Tinggi Republik Indonesia, *Peraturan Menteri Riset, Teknologi, dan Pendidikan Tinggi Nomor 42 Tahun 2016 tentang Pengukuran dan Penetapan Tingkat Kesiapterapan Teknologi*, Berita Negara RI Tahun 2016 No. 1010. [Daring]. Tersedia: https://peraturan.go.id/files/bn1010-2016.pdf  
 [18] European Commission, "Delay until December 2026 and other developments in the implementation of the EUDR regulation," *Access2Markets*. [Daring]. Tersedia: https://trade.ec.europa.eu/access-to-markets/en/news/delay-until-december-2026-and-other-developments-implementation-eudr-regulation [Diakses: 15 Des. 2026].  
+[19] European Space Agency (ESA) / Copernicus, "Harmonized Sentinel-2 MSI: MultiSpectral Instrument, Level-2A (SR)," *Google Earth Engine Data Catalog*. [Daring]. Tersedia: https://developers.google.com/earth-engine/datasets/catalog/COPERNICUS_S2_SR_HARMONIZED [Diakses: 15 Des. 2026].  
+[20] Google, "Cloud Score+ S2_HARMONIZED V1," *Google Earth Engine Data Catalog*. [Daring]. Tersedia: https://developers.google.com/earth-engine/datasets/catalog/GOOGLE_CLOUD_SCORE_PLUS_V1_S2_HARMONIZED [Diakses: 15 Des. 2026].

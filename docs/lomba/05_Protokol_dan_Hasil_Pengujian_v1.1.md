@@ -29,59 +29,35 @@ Riwayat Revisi (Revision History)
 | v0.1 | 15 Des 2026 | Draf awal dalam dokumen gabungan paket luaran | \[Isi Nama\] |
 | v0.2 | 15 Des 2026 | Dipecah menjadi file tersendiri | \[Isi Nama\] |
 | v1.0 | 15 Des 2026 | Struktur ISO 29119-3, Model Card, 31 test case dengan ID kebutuhan, kuesioner SUS, template TSR dan defect log | \[Isi Nama\] |
-| v1.1 | 15 Des 2026 | Model Card netral tahun (2020 vs 2025/2024 & FDP 2020 vs 2024), TC-04 WALK, TC-10 GEOM_LATLON_SWAPPED, TC baru (persetujuan, izin nama, label MOCK vs CACHE, THRESHOLD_UNCALIBRATED, lockout login, sinkron 401, geom_hash, YEARS_MISMATCH, MODEL_HASH_MISMATCH, proxy thumbnail) | Tim JEJAK GAYO |
+| v1.1 | 15 Des 2026 | Hasil uji internal prototipe diisi untuk 35 test case; Model Card netral tahun (2020 vs 2025/2024 & FDP 2020 vs 2024), TC-04 WALK, TC-10 GEOM_LATLON_SWAPPED, TC baru (persetujuan, izin nama, label MOCK vs CACHE, THRESHOLD_UNCALIBRATED, lockout login, sinkron 401, geom_hash, YEARS_MISMATCH, MODEL_HASH_MISMATCH, proxy thumbnail) | Tim JEJAK GAYO |
 
 Daftar Isi
 
-1\. Pendahuluan 3
-
-1.1 Tujuan dan susunan dokumen 3
-
-1.2 Kode kebutuhan yang diacu 3
-
-2\. Bagian I — Test Plan 4
-
-2.1 Identitas dan ruang lingkup 4
-
-2.2 Lingkungan uji 4
-
-2.3 Strategi uji 5
-
-2.4 Kriteria masuk, keluar, penghentian 5
-
-2.5 Risiko pengujian 5
-
-3\. Bagian II — ML Model Card JEJAK GAYO 6
-
-3.1 Model details 6
-
-3.2 Intended use dan out-of-scope 6
-
-3.3 Faktor yang relevan 6
-
-3.4 Data latih, data evaluasi, dan Spatial Cross-Validation 6
-
-3.5 Metrik dan hasil terpilah per kelas 7
-
-3.6 Protokol benchmark FPR terhadap peta global dan FAO Whisp 8
-
-3.7 Pertimbangan etis 8
-
-3.8 Batasan dan peringatan 8
-
-4\. Bagian III — Test Case Specification 9
-
-5\. Bagian IV — Uji Operasional dan Kuesioner SUS 11
-
-5.1 Protokol uji operasional 11
-
-5.2 Kuesioner System Usability Scale (SUS) 11
-
-6\. Bagian V — Laporan Hasil Uji 13
-
-6.1 Template Test Summary Report 13
-
-6.2 Template Defect Summary Log 13
+- 1. Pendahuluan
+  - 1.1 Tujuan dan susunan dokumen
+  - 1.2 Kode kebutuhan yang diacu
+- 2. Bagian I — Test Plan
+  - 2.1 Identitas dan ruang lingkup
+  - 2.2 Lingkungan uji
+  - 2.3 Strategi uji
+  - 2.4 Kriteria masuk, keluar, penghentian
+  - 2.5 Risiko pengujian
+- 3. Bagian II — ML Model Card JEJAK GAYO
+  - 3.1 Model details
+  - 3.2 Intended use dan out-of-scope
+  - 3.3 Faktor yang relevan
+  - 3.4 Data latih, data evaluasi, dan Spatial Cross-Validation
+  - 3.5 Metrik dan hasil terpilah per kelas
+  - 3.6 Protokol benchmark FPR terhadap peta global dan FAO Whisp
+  - 3.7 Pertimbangan etis
+  - 3.8 Batasan dan peringatan
+- 4. Bagian III — Test Case Specification
+- 5. Bagian IV — Uji Operasional dan Kuesioner SUS
+  - 5.1 Protokol uji operasional
+  - 5.2 Kuesioner System Usability Scale (SUS)
+- 6. Bagian V — Laporan Hasil Uji
+  - 6.1 Template Test Summary Report
+  - 6.2 Template Defect Summary Log
 
 # 1. Pendahuluan
 
@@ -227,6 +203,20 @@ Kolom "Requirement ID" memakai kode FR (fungsional) dan NFR (non-fungsional) dar
 
 **Tabel 3.4** — Metrik terpilah per kelas (hold-out)
 
+**Hasil sementara model demo (bukan angka resmi).** Model `pra_rilis_peta_20261215` dilatih pada 15 Desember 2026 dengan 1.602 titik berlabel kelas peta kopi terbuka (Zenodo 20509111, CC BY 4.0). Label itu belum diperiksa manusia. Tabel 3.4 tetap kosong sampai dua pelabel manusia selesai.
+
+| **Ukuran (398 titik uji di 49 blok, acuan peta)** | **Model lama (label AI)** | **Model demo (label peta)** |
+|:---|:---|:---|
+| Overall accuracy | 80,4% | **92,2%** |
+| F1 makro | 80,6% | **92,0%** |
+| Recall pembukaan lahan | 73,8% | **93,5%** |
+| FPR kopi | 2,0% | 2,0% |
+| Pembukaan lahan keliru menjadi Hijau | 5 dari 107 | **1 dari 107** |
+
+**Tabel 3.4a** — Hasil model demo pada blok uji
+
+*Angka ini mengukur kecocokan dengan peta, bukan ketepatan lapangan. Data latih dan data uji memakai peta yang sama, sehingga kesalahan peta tidak terlihat. Target 85% belum dinyatakan tercapai secara resmi.*
+
 ### 3.5.1 Matriks konfusi biner (deteksi pembukaan lahan)
 
 Kelas positif = LAHAN_BARU_DIBUKA (berisiko deforestasi); kelas negatif = tiga kelas lainnya.
@@ -299,47 +289,47 @@ Severity: **Critical** (memblokir demo atau melanggar privasi), **Major** (fitur
 
 | **Test Case ID** | **Req. ID** | **Modul** | **Preconditions** | **Test Steps** | **Expected Result** | **Actual Result** | **Status** | **Severity** |
 |:---|:---|:---|:---|:---|:---|:---|:---|:---|
-| TC-01 | FR-02 | Dual-Input | Lot ada | 1\. Buka Input. 2. Unggah CSV 20 baris valid | 20 kebun tersimpan; 0 ditolak | \[Isi saat uji\] | ☐ Pass ☐ Fail | Major |
-| TC-02 | FR-02 | Dual-Input | — | Unggah GeoJSON berisi Point dan Polygon | Mode POINT/POLYGON tercatat benar | \[Isi saat uji\] | ☐ Pass ☐ Fail | Major |
-| TC-03 | FR-03 | Dual-Input | HTTPS; izin lokasi | Tekan "Ambil titik GPS" | Lat/lon 6 desimal + akurasi (m) tampil | \[Isi saat uji\] | ☐ Pass ☐ Fail | Major |
-| TC-04 | FR-04 | Dual-Input | Luas deklarasi ≥ 4 ha | Simpan titik tanpa mode WALK | Ditolak `GEOM_POLYGON_REQUIRED`; mode WALK tersedia | \[Isi saat uji\] | ☐ Pass ☐ Fail | Major |
-| TC-05 | FR-05 | Offline | Mode pesawat | Ambil 3 titik | Tersimpan di IndexedDB; lencana "3 menunggu sinkron" | \[Isi saat uji\] | ☐ Pass ☐ Fail | Critical |
-| TC-06 | FR-05 | Offline | TC-05 | Matikan mode pesawat | 3 accepted, 0 duplikat | \[Isi saat uji\] | ☐ Pass ☐ Fail | Critical |
-| TC-07 | FR-05 | Offline | TC-06 | Kirim ulang antrean yang sama | 0 accepted, 3 duplicates | \[Isi saat uji\] | ☐ Pass ☐ Fail | Major |
-| TC-08 | FR-06 | Sanitizer | — | Dua poligon petani berbeda saling tumpang | Keduanya GEOM_OVERLAP + ID kebun lawan | \[Isi saat uji\] | ☐ Pass ☐ Fail | Major |
-| TC-09 | FR-06 | Sanitizer | — | Dua titik petani berbeda \< 20 m | GEOM_DUPLICATE_POINT (WARNING) | \[Isi saat uji\] | ☐ Pass ☐ Fail | Minor |
-| TC-10 | FR-06 | Sanitizer | — | Lat/lon tertukar `[4.612345, 96.823456]` | `GEOM_LATLON_SWAPPED` (ERROR) + saran koordinat | \[Isi saat uji\] | ☐ Pass ☐ Fail | Major |
-| TC-11 | FR-06 | Sanitizer | — | CSV koordinat 4 desimal | GEOM_PRECISION (ERROR) | \[Isi saat uji\] | ☐ Pass ☐ Fail | Major |
-| TC-12 | FR-06 | Sanitizer | — | Poligon menyilang diri | GEOM_SELF_INTERSECT | \[Isi saat uji\] | ☐ Pass ☐ Fail | Major |
-| TC-13 | FR-06 | Sanitizer | — | Luas deklarasi beda \> 50% dari luas hitung | GEOM_AREA_MISMATCH (WARNING) | \[Isi saat uji\] | ☐ Pass ☐ Fail | Minor |
-| TC-14 | FR-08 | Integrasi AI | FastAPI hidup | Cek lot 10 kebun | 10 hasil; data_source=LIVE | \[Isi saat uji\] | ☐ Pass ☐ Fail | Critical |
-| TC-15 | FR-11 | Integrasi AI | FastAPI mati | Cek lot | Semua Kuning AI_UNAVAILABLE; 0 Hijau | \[Isi saat uji\] | ☐ Pass ☐ Fail | Critical |
-| TC-16 | FR-15 | Integrasi AI | GEE disimulasikan timeout | Cek lot dengan cache terisi | data_source=CACHE; label mode tampil | \[Isi saat uji\] | ☐ Pass ☐ Fail | Major |
-| TC-17 | FR-08 | Integrasi AI | — | Panggil /v1/verify tanpa X-Internal-Key | 401 | \[Isi saat uji\] | ☐ Pass ☐ Fail | Critical |
-| TC-18 | FR-11 | Lampu | Kebun kopi lama berlabel | Cek | Hijau STABLE_SHADE_COFFEE | \[Isi saat uji\] | ☐ Pass ☐ Fail | Major |
-| TC-19 | FR-11 | Lampu | Kebun dibuka pasca-2020 berlabel | Cek | Merah + instruksi cek lapangan | \[Isi saat uji\] | ☐ Pass ☐ Fail | Critical |
-| TC-20 | FR-11 | Lampu | Mock keyakinan 0,79 | Cek | Kuning LOW_CONFIDENCE | \[Isi saat uji\] | ☐ Pass ☐ Fail | Major |
-| TC-21 | FR-13 | Ekspor | Lot Hijau + Kuning | Ekspor opsi default | GeoJSON hanya kebun Hijau, RFC 7946, 6 desimal | \[Isi saat uji\] | ☐ Pass ☐ Fail | Critical |
-| TC-22 | FR-13 | Ekspor | TC-21 | Buka PDF | Ringkasan, tabel kebun, peta mini, SHA-256, pernyataan pra-pemeriksaan | \[Isi saat uji\] | ☐ Pass ☐ Fail | Major |
-| TC-23 | FR-13 | Ekspor | TC-21 | Hitung ulang SHA-256 | Sama dengan yang tercatat | \[Isi saat uji\] | ☐ Pass ☐ Fail | Major |
-| TC-24 | FR-14 | Visual | Kebun sudah dicek | Buka panel detail | Gambar 2020 & 2025 berdampingan + batas kebun | \[Isi saat uji\] | ☐ Pass ☐ Fail | Minor |
-| SEC-01 | NFR-09 | Keamanan | — | Isi ' OR 1=1 -- di kode anggota | Tersimpan sebagai teks; query terparameterisasi | \[Isi saat uji\] | ☐ Pass ☐ Fail | Critical |
-| SEC-02 | FR-18 | Keamanan | Dua koperasi | Akses /api/lots/:id milik koperasi lain | 403 | \[Isi saat uji\] | ☐ Pass ☐ Fail | Critical |
-| SEC-03 | NFR-08 | Privasi | — | Rekam payload ke FastAPI | Tanpa nama, NIK, kode anggota | \[Isi saat uji\] | ☐ Pass ☐ Fail | Critical |
-| SEC-04 | FR-16 | Privasi | Petani REVOKED | Cek dan ekspor lot | Tidak ikut; geometri dihapus sesuai permintaan | \[Isi saat uji\] | ☐ Pass ☐ Fail | Critical |
-| SEC-05 | NFR-08 | Privasi | — | Periksa log server | Koordinat dibulatkan 3 desimal | \[Isi saat uji\] | ☐ Pass ☐ Fail | Major |
-| SEC-06 | FR-17 | Audit | — | Ekspor paket bukti | Tercatat di audit_log (pelaku, waktu) | \[Isi saat uji\] | ☐ Pass ☐ Fail | Major |
-| SEC-07 | NFR-09 | Keamanan | — | Periksa repositori | .env dan kunci Service Account tidak ter-commit | \[Isi saat uji\] | ☐ Pass ☐ Fail | Critical |
-| TC-25 | FR-16 | Persetujuan | Petani punya 1 kebun | Ubah consent menjadi REVOKED | Kebun terhapus cascade, petani REVOKED, audit tercatat | \[Isi saat uji\] | ☐ Pass ☐ Fail | Critical |
-| TC-26 | FR-16 | Ekspor | `name_consent=0` | Ekspor dengan `include_producer_name=true` | Ditolak 422 `NAME_CONSENT_MISSING` | \[Isi saat uji\] | ☐ Pass ☐ Fail | Major |
-| TC-27 | FR-15 | Mode AI | `AI_MODE=mock` vs `cache` | Jalankan cek & ekspor | Label MOCK ("MODE SIMULASI — DATA CONTOH") + `simulation: true` vs CACHE ("MODE DEMO — DATA TERSIMPAN") | \[Isi saat uji\] | ☐ Pass ☐ Fail | Major |
-| TC-28 | FR-11 | Lampu | `COS_CHANGE_MIN` kosong | Cek kebun `KOPI_BERPELINDUNG` | Kuning `THRESHOLD_UNCALIBRATED`, 0 Hijau | \[Isi saat uji\] | ☐ Pass ☐ Fail | Major |
-| TC-29 | FR-18 | Keamanan | User dev | Masukkan PIN salah 5 kali | 423 `ACCOUNT_LOCKED` selama 15 menit | \[Isi saat uji\] | ☐ Pass ☐ Fail | Major |
-| TC-30 | FR-05 | Offline | Sesi kedaluwarsa (401) | Jalankan sinkron antrean | Status `AUTH_REQUIRED`, antrean IndexedDB utuh | \[Isi saat uji\] | ☐ Pass ☐ Fail | Major |
-| TC-31 | NFR-13 | Geo | Fixture `geom_hash_vectors.json` | Hitung `geom_hash` | Cocok 100% dengan vektor uji | \[Isi saat uji\] | ☐ Pass ☐ Fail | Major |
-| TC-32 | FR-09 | Integrasi AI | Tahun web ≠ ai-service | Jalankan cek lot | Run `FAILED` dengan `YEARS_MISMATCH` | \[Isi saat uji\] | ☐ Pass ☐ Fail | Major |
-| TC-33 | FR-10 | Integrasi AI | Hash model ≠ `MODEL_SHA256` | Start `ai-service` | Berhenti dengan `MODEL_HASH_MISMATCH` | \[Isi saat uji\] | ☐ Pass ☐ Fail | Critical |
-| SEC-08 | FR-18 | Keamanan | Dua koperasi | Akses `/api/plots/{id}/thumb/base` milik koperasi lain | 404/403 ditolak | \[Isi saat uji\] | ☐ Pass ☐ Fail | Critical |
+| TC-01 | FR-02 | Dual-Input | Lot ada | 1\. Buka Input. 2. Unggah CSV 20 baris valid | 20 kebun tersimpan; 0 ditolak | 20 kebun tersimpan; 0 ditolak | ☑ Pass ☐ Fail | Major |
+| TC-02 | FR-02 | Dual-Input | — | Unggah GeoJSON berisi Point dan Polygon | Mode POINT/POLYGON tercatat benar | Point → POINT; Polygon → POLYGON | ☑ Pass ☐ Fail | Major |
+| TC-03 | FR-03 | Dual-Input | HTTPS; izin lokasi | Tekan "Ambil titik GPS" | Lat/lon 6 desimal + akurasi (m) tampil | \[Isi saat uji\] — menunggu uji ponsel | ☐ Pass ☐ Fail | Major |
+| TC-04 | FR-04 | Dual-Input | Luas deklarasi ≥ 4 ha | Simpan titik tanpa mode WALK | Ditolak `GEOM_POLYGON_REQUIRED`; mode WALK tersedia | 422 GEOM_POLYGON_REQUIRED; mode WALK tampil di /lapangan (uji browser) | ☑ Pass ☐ Fail | Major |
+| TC-05 | FR-05 | Offline | Mode pesawat | Ambil 3 titik | Tersimpan di IndexedDB; lencana "3 menunggu sinkron" | \[Isi saat uji\] — menunggu uji ponsel dengan mode pesawat | ☐ Pass ☐ Fail | Critical |
+| TC-06 | FR-05 | Offline | TC-05 | Matikan mode pesawat | 3 accepted, 0 duplikat | \[Isi saat uji\] — menunggu uji ponsel dengan mode pesawat | ☐ Pass ☐ Fail | Critical |
+| TC-07 | FR-05 | Offline | TC-06 | Kirim ulang antrean yang sama | 0 accepted, 3 duplicates | Kirim pertama 3 accepted; kirim ulang 0 accepted, 3 duplicates | ☑ Pass ☐ Fail | Major |
+| TC-08 | FR-06 | Sanitizer | — | Dua poligon petani berbeda saling tumpang | Keduanya GEOM_OVERLAP + ID kebun lawan | Kedua kebun GEOM_OVERLAP. Kebun lawan: OVL-B. Luas irisan: 6039.5 m². | ☑ Pass ☐ Fail | Major |
+| TC-09 | FR-06 | Sanitizer | — | Dua titik petani berbeda \< 20 m | GEOM_DUPLICATE_POINT (WARNING) | GEOM_DUPLICATE_POINT (WARNING). Kebun lawan: DUP-B. Jarak: 7.9 m. | ☑ Pass ☐ Fail | Minor |
+| TC-10 | FR-06 | Sanitizer | — | Lat/lon tertukar `[4.612345, 96.823456]` | `GEOM_LATLON_SWAPPED` (ERROR) + saran koordinat | GEOM_LATLON_SWAPPED (ERROR). Usulan: lintang 4.612345, bujur 96.823456. | ☑ Pass ☐ Fail | Major |
+| TC-11 | FR-06 | Sanitizer | — | CSV koordinat 4 desimal | GEOM_PRECISION (ERROR) | GEOM_PRECISION (ERROR) | ☑ Pass ☐ Fail | Major |
+| TC-12 | FR-06 | Sanitizer | — | Poligon menyilang diri | GEOM_SELF_INTERSECT | GEOM_SELF_INTERSECT | ☑ Pass ☐ Fail | Major |
+| TC-13 | FR-06 | Sanitizer | — | Luas deklarasi beda \> 50% dari luas hitung | GEOM_AREA_MISMATCH (WARNING) | GEOM_AREA_MISMATCH (WARNING). Luas deklarasi: 3.9 ha. Luas hitung: 1.7748 ha. | ☑ Pass ☐ Fail | Minor |
+| TC-14 | FR-08 | Integrasi AI | FastAPI hidup | Cek lot 10 kebun | 10 hasil; data_source=LIVE | \[Isi saat uji\] — menunggu kredensial GEE dan model | ☐ Pass ☐ Fail | Critical |
+| TC-15 | FR-11 | Integrasi AI | FastAPI mati | Cek lot | Semua Kuning AI_UNAVAILABLE; 0 Hijau | 4 kebun lolos sanitasi → AI_UNAVAILABLE; 0 Hijau | ☑ Pass ☐ Fail | Critical |
+| TC-16 | FR-15 | Integrasi AI | GEE disimulasikan timeout | Cek lot dengan cache terisi | data_source=CACHE; label mode tampil | Jaringan layanan AI diblokir, mode live: 8 hasil data_source=CACHE; label "MODE DEMO — DATA TERSIMPAN" tampil | ☑ Pass ☐ Fail | Major |
+| TC-17 | FR-08 | Integrasi AI | — | Panggil /v1/verify tanpa X-Internal-Key | 401 | 401 UNAUTHORIZED | ☑ Pass ☐ Fail | Critical |
+| TC-18 | FR-11 | Lampu | Kebun kopi lama berlabel | Cek | Hijau STABLE_SHADE_COFFEE | \[Isi saat uji\] — menunggu kebun yang labelnya diperiksa manusia | ☐ Pass ☐ Fail | Major |
+| TC-19 | FR-11 | Lampu | Kebun dibuka pasca-2020 berlabel | Cek | Merah + instruksi cek lapangan | \[Isi saat uji\] — menunggu kebun yang labelnya diperiksa manusia | ☐ Pass ☐ Fail | Critical |
+| TC-20 | FR-11 | Lampu | Mock keyakinan 0,79 | Cek | Kuning LOW_CONFIDENCE | Kuning LOW_CONFIDENCE (mock, keyakinan 0,79) | ☑ Pass ☐ Fail | Major |
+| TC-21 | FR-13 | Ekspor | Lot Hijau + Kuning | Ekspor opsi default | GeoJSON hanya kebun Hijau, RFC 7946, 6 desimal | 2 kebun Hijau; semua koordinat 6 desimal | ☑ Pass ☐ Fail | Critical |
+| TC-22 | FR-13 | Ekspor | TC-21 | Buka PDF | Ringkasan, tabel kebun, peta mini, SHA-256, pernyataan pra-pemeriksaan | Semua bagian tampil pada pemeriksaan visual; data simulasi | ☑ Pass ☐ Fail | Major |
+| TC-23 | FR-13 | Ekspor | TC-21 | Hitung ulang SHA-256 | Sama dengan yang tercatat | SHA-256 GeoJSON dan PDF sama dengan catatan | ☑ Pass ☐ Fail | Major |
+| TC-24 | FR-14 | Visual | Kebun sudah dicek | Buka panel detail | Gambar 2020 & 2025 berdampingan + batas kebun | Citra Sentinel-2 nyata 2020 dan 2025 tampil berdampingan dengan batas kebun (sumber data terbuka, ADR-021) | ☑ Pass ☐ Fail | Minor |
+| SEC-01 | NFR-09 | Keamanan | — | Isi ' OR 1=1 -- di kode anggota | Tersimpan sebagai teks; query terparameterisasi | Tersimpan sebagai teks; jumlah data lain tetap | ☑ Pass ☐ Fail | Critical |
+| SEC-02 | FR-18 | Keamanan | Dua koperasi | Akses /api/lots/:id milik koperasi lain | 403 | 403 | ☑ Pass ☐ Fail | Critical |
+| SEC-03 | NFR-08 | Privasi | — | Rekam payload ke FastAPI | Tanpa nama, NIK, kode anggota | 3 payload direkam; tanpa nama, NIK, kode anggota, atau kode kebun | ☑ Pass ☐ Fail | Critical |
+| SEC-04 | FR-16 | Privasi | Petani REVOKED | Cek dan ekspor lot | Tidak ikut; geometri dihapus sesuai permintaan | Kebun petani REVOKED tidak ikut cek dan tidak ada di GeoJSON | ☑ Pass ☐ Fail | Critical |
+| SEC-05 | NFR-08 | Privasi | — | Periksa log server | Koordinat dibulatkan 3 desimal | Log web dan ai-service tidak memuat koordinat kebun | ☑ Pass ☐ Fail | Major |
+| SEC-06 | FR-17 | Audit | — | Ekspor paket bukti | Tercatat di audit_log (pelaku, waktu) | EXPORT tercatat dengan pelaku dan waktu | ☑ Pass ☐ Fail | Major |
+| SEC-07 | NFR-09 | Keamanan | — | Periksa repositori | .env dan kunci Service Account tidak ter-commit | Tidak ada .env atau kunci di seluruh riwayat git | ☑ Pass ☐ Fail | Critical |
+| TC-25 | FR-16 | Persetujuan | Petani punya 1 kebun | Ubah consent menjadi REVOKED | Kebun terhapus cascade, petani REVOKED, audit tercatat | 4 kebun terhapus; petani REVOKED; audit tercatat | ☑ Pass ☐ Fail | Critical |
+| TC-26 | FR-16 | Ekspor | `name_consent=0` | Ekspor dengan `include_producer_name=true` | Ditolak 422 `NAME_CONSENT_MISSING` | 422 NAME_CONSENT_MISSING | ☑ Pass ☐ Fail | Major |
+| TC-27 | FR-15 | Mode AI | `AI_MODE=mock` vs `cache` | Jalankan cek & ekspor | Label MOCK ("MODE SIMULASI — DATA CONTOH") + `simulation: true` vs CACHE ("MODE DEMO — DATA TERSIMPAN") | Label MOCK dan CACHE tampil sesuai harapan; GeoJSON mock memuat `simulation: true` | ☑ Pass ☐ Fail | Major |
+| TC-28 | FR-11 | Lampu | `COS_CHANGE_MIN` kosong | Cek kebun `KOPI_BERPELINDUNG` | Kuning `THRESHOLD_UNCALIBRATED`, 0 Hijau | Kuning THRESHOLD_UNCALIBRATED; 0 Hijau | ☑ Pass ☐ Fail | Major |
+| TC-29 | FR-18 | Keamanan | User dev | Masukkan PIN salah 5 kali | 423 `ACCOUNT_LOCKED` selama 15 menit | Percobaan kelima 423 ACCOUNT_LOCKED; PIN benar juga ditolak selama terkunci | ☑ Pass ☐ Fail | Major |
+| TC-30 | FR-05 | Offline | Sesi kedaluwarsa (401) | Jalankan sinkron antrean | Status `AUTH_REQUIRED`, antrean IndexedDB utuh | AUTH_REQUIRED; antrean utuh (`web/tests/offline.test.ts`) | ☑ Pass ☐ Fail | Major |
+| TC-31 | NFR-13 | Geo | Fixture `geom_hash_vectors.json` | Hitung `geom_hash` | Cocok 100% dengan vektor uji | Semua vektor cocok (`web/tests/geo.test.ts`) | ☑ Pass ☐ Fail | Major |
+| TC-32 | FR-09 | Integrasi AI | Tahun web ≠ ai-service | Jalankan cek lot | Run `FAILED` dengan `YEARS_MISMATCH` | Run FAILED; YEARS_MISMATCH | ☑ Pass ☐ Fail | Major |
+| TC-33 | FR-10 | Integrasi AI | Hash model ≠ `MODEL_SHA256` | Start `ai-service` | Berhenti dengan `MODEL_HASH_MISMATCH` | Start ditolak dengan MODEL_HASH_MISMATCH (`pytest`) | ☑ Pass ☐ Fail | Critical |
+| SEC-08 | FR-18 | Keamanan | Dua koperasi | Akses `/api/plots/{id}/thumb/base` milik koperasi lain | 404/403 ditolak | 404 (ADR-020) | ☑ Pass ☐ Fail | Critical |
 
 **Tabel 4.1** — Spesifikasi test case fungsional dan keamanan (ISO/IEC/IEEE 29119-3)
 
@@ -412,12 +402,12 @@ Sepuluh butir baku SUS (Brooke) diterjemahkan ke Bahasa Indonesia. Responden mem
 | **Bagian** | **Isi** |
 |:---|:---|
 | **ID laporan** | JG-TSR-01 · merujuk JG-TP-01 |
-| **Ringkasan** | \[Isi: apa yang diuji, build, periode\] |
-| **Penyimpangan dari rencana** | \[Isi: test case yang dilewati dan alasannya\] |
+| **Ringkasan** | Uji internal prototipe pada 15 Desember 2026, build lokal, mode simulasi dan mode cache dengan data satelit nyata. Uji akhir: \[Isi: build, periode\] |
+| **Penyimpangan dari rencana** | 6 test case belum dapat dijalankan: TC-03, 05, 06 (ponsel); TC-14 (GEE); TC-18, 19 (kebun berlabel manusia) |
 | **Penilaian cakupan** | \[Isi: % kebutuhan P0 yang tercakup test case\] |
 | **Hasil** | Lihat Tabel 6.2 |
-| **Evaluasi terhadap exit criteria** | \[Isi: terpenuhi / tidak, per kriteria Tabel 2.5\] |
-| **Defect terbuka** | \[Isi jumlah per severity\] — lihat Tabel 6.3 |
+| **Evaluasi terhadap exit criteria** | Belum terpenuhi: test case Critical/Major belum 100%, serta ketepatan resmi model, FPR, dan waktu cek belum diukur |
+| **Defect terbuka** | 0 defect terbuka dari uji internal — lihat Tabel 6.3 |
 | **Rekomendasi** | ☐ Siap Demo Day ☐ Siap dengan catatan ☐ Belum siap |
 | **Pengesahan** | Koordinator uji \[Isi Nama\] · Ketua tim \[Isi Nama\] · Tanggal \[Isi\] |
 
@@ -425,23 +415,29 @@ Sepuluh butir baku SUS (Brooke) diterjemahkan ke Bahasa Indonesia. Responden mem
 
 | **Kelompok** | **Jumlah** | **Pass** | **Fail** | **Blocked** | **Catatan** |
 |:---|:---|:---|:---|:---|:---|
-| Dual-Input + offline (TC-01–07, TC-30) | 8 | \[Isi saat uji\] | \[Isi saat uji\] | \[Isi saat uji\] |  |
-| Sanitizer + Geo (TC-08–13, TC-31) | 7 | \[Isi saat uji\] | \[Isi saat uji\] | \[Isi saat uji\] |  |
-| Integrasi AI (TC-14–17, TC-32–33) | 6 | \[Isi saat uji\] | \[Isi saat uji\] | \[Isi saat uji\] |  |
-| Lampu lalu lintas (TC-18–20, TC-28) | 4 | \[Isi saat uji\] | \[Isi saat uji\] | \[Isi saat uji\] |  |
-| Ekspor + visual + mode (TC-21–24, TC-26–27) | 6 | \[Isi saat uji\] | \[Isi saat uji\] | \[Isi saat uji\] |  |
-| Keamanan, privasi & persetujuan (SEC-01–08, TC-25, TC-29) | 10 | \[Isi saat uji\] | \[Isi saat uji\] | \[Isi saat uji\] |  |
+| Dual-Input + offline (TC-01–07, TC-30) | 8 | 5 | 0 | 3 | TC-03, 05, 06 menunggu ponsel |
+| Sanitizer + Geo (TC-08–13, TC-31) | 7 | 7 | 0 | 0 |  |
+| Integrasi AI (TC-14–17, TC-32–33) | 6 | 5 | 0 | 1 | TC-14 menunggu GEE |
+| Lampu lalu lintas (TC-18–20, TC-28) | 4 | 2 | 0 | 2 | TC-18, 19 menunggu kebun berlabel |
+| Ekspor + visual + mode (TC-21–24, TC-26–27) | 6 | 6 | 0 | 0 |  |
+| Keamanan, privasi & persetujuan (SEC-01–08, TC-25, TC-29) | 10 | 10 | 0 | 0 |  |
 | Model AI (Model Card, hold-out) | — | \[Isi saat uji\] | \[Isi saat uji\] | — | OA ≥ 85%? |
 | Operasional (OPS-01/02) + SUS | — | \[Isi saat uji\] | \[Isi saat uji\] | — | Median ≤ 5 menit? |
 
-**Tabel 6.2** — Rekap hasil uji per kelompok
+**Tabel 6.2** — Rekap hasil uji per kelompok (uji internal 15 Desember 2026: 35 Pass, 0 Fail, 6 Blocked dari 41)
+
+*Uji internal memakai data SINTETIS dan hasil AI simulasi, kecuali TC-16, TC-24, dan TC-27 yang memakai model pra-rilis dan data satelit nyata. Rekap ini membuktikan fungsi aplikasi, bukan akurasi model. Perintah: `npm run uji:penerimaan`, `npm test`, dan `pytest`. Ulangi semua test case pada uji akhir 31 Desember 2026.*
 
 ## 6.2 Template Defect Summary Log
 
 | **Defect ID** | **Tanggal** | **TC ID** | **Deskripsi** | **Severity** | **Prioritas** | **Status** | **PIC** | **Tgl tutup** |
 |:---|:---|:---|:---|:---|:---|:---|:---|:---|
-| DEF-001 | \[Isi\] | \[Isi\] | \[Isi\] | \[Isi\] | \[Isi\] | Open / Fixed / Verified / Closed | \[Isi Nama\] | \[Isi\] |
-| DEF-002 | \[Isi\] | \[Isi\] | \[Isi\] | \[Isi\] | \[Isi\] | Open / Fixed / Verified / Closed | \[Isi Nama\] | \[Isi\] |
-| DEF-003 | \[Isi\] | \[Isi\] | \[Isi\] | \[Isi\] | \[Isi\] | Open / Fixed / Verified / Closed | \[Isi Nama\] | \[Isi\] |
+| DEF-001 | 15 Des 2026 | V6-K17 | Model dimuat tanpa verifikasi bila MODEL_SHA256 kosong | Major | \[Isi\] | Verified | \[Isi Nama\] | 15 Des 2026 |
+| DEF-002 | 15 Des 2026 | V9-02 | Backoff sinkron offline belum ada | Major | \[Isi\] | Verified | \[Isi Nama\] | 15 Des 2026 |
+| DEF-003 | 15 Des 2026 | V6-K04 | Ambang WALK dan 4 ha ditulis langsung di halaman lapangan | Major | \[Isi\] | Verified | \[Isi Nama\] | 15 Des 2026 |
+| DEF-004 | 15 Des 2026 | V6-K09 | Run yang gagal tidak tampil di dashboard | Major | \[Isi\] | Verified | \[Isi Nama\] | 15 Des 2026 |
+| DEF-005 | 15 Des 2026 | TC-07 | Satu item antrean yang salah menahan item lain | Major | \[Isi\] | Verified | \[Isi Nama\] | 15 Des 2026 |
+| DEF-006 | 15 Des 2026 | TC-22 | Daftar kebun di PDF terpotong pada lot besar | Major | \[Isi\] | Verified | \[Isi Nama\] | 15 Des 2026 |
+| DEF-007 | 15 Des 2026 | TC-29 | Satu PIN salah setelah masa kunci langsung mengunci akun lagi | Minor | \[Isi\] | Verified | \[Isi Nama\] | 15 Des 2026 |
 
 **Tabel 6.3** — Defect Summary Log
