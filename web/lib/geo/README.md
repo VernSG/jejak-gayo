@@ -37,4 +37,4 @@ Presisi koordinat tetap 6 desimal (`toFixed(6)`).
 1. `TODO(JG-GEO-001)`: Ganti boundary placeholder dengan batas resmi berlisensi.
 
 ## Keputusan terkait
-[ADR-013](../docs/decisions/ADR-013_geom_hash_dan_mock_ganda.md), [ADR-018](../docs/decisions/ADR-018_ekspor_impor_dan_perbaikan_prd.md).
+[ADR-013](../../../docs/decisions/ADR-013_geom_hash_dan_mock_ganda.md), [ADR-018](../../../docs/decisions/ADR-018_ekspor_impor_dan_perbaikan_prd.md).

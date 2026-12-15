@@ -33,4 +33,4 @@ Ekspor `LoginSchema`, `LotCreateSchema`, `FarmerCreateSchema`, `FarmerConsentPat
 1. Tidak ada P0 tersisa.
 
 ## Keputusan terkait
-[ADR-009](../docs/decisions/ADR-009_kebun_lapangan_ke_lot.md).
+[ADR-009](../../../docs/decisions/ADR-009_kebun_lapangan_ke_lot.md).

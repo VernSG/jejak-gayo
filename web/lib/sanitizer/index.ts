@@ -70,7 +70,7 @@ export function sanitizeLot(
       }
     }
 
-    for (const areaIssue of checkAreaRules(plot, config)) {
+    for (const areaIssue of ringValid ? checkAreaRules(plot, config) : []) {
       issues.push(areaIssue);
     }
 

@@ -14,7 +14,7 @@ sequenceDiagram
   participant DB as SQLite
   API->>SAN: Jalankan sinkron untuk semua kebun di lot
   SAN-->>API: Daftar SanitizerIssue (ERROR / WARNING)
-  API->>DB: Simpan sanitizer_issues; kebun ERROR tidak dikirim ke AI
+  API->>DB: Simpan sanitizer_issues, kebun ERROR tidak dikirim ke AI
 ```
 
 ## Modul yang terlibat
@@ -47,7 +47,8 @@ Feature: Deteksi Lintang-Bujur Tertukar (K-13)
 - Ganti boundary placeholder dengan batas resmi Aceh Tengah ∪ Bener Meriah berlisensi (`TODO(JG-GEO-001)`, P0).
 
 ## Pengujian
-- `TC-08` s.d. `TC-13`, `web/tests/sanitizer.test.ts` (12 skenario lulus).
+- `TC-08` s.d. `TC-13`, `web/tests/sanitizer.test.ts`, `web/tests/geo.test.ts`, `npm run uji:penerimaan`.
+- Hasil: [F2_HASIL.md](../hasil/F2_HASIL.md).
 
 ## Risiko dan batasan
 - Selama menggunakan boundary placeholder kotak, akurasi pengecekan batas kabupaten bersifat pendekatan kasar.

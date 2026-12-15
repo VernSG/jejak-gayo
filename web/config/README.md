@@ -38,4 +38,4 @@ Diuji secara tidak langsung oleh `npm test` (`decision.test.ts`, `sanitizer.test
 1. `TODO(JG-DEC-001)`: Isi `COS_CHANGE_MIN` di `web/.env` setelah `EXP-007`.
 
 ## Keputusan terkait
-[ADR-014](../docs/decisions/ADR-014_keputusan_tunggal_dan_rules.md).
+[ADR-014](../../docs/decisions/ADR-014_keputusan_tunggal_dan_rules.md).

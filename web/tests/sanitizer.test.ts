@@ -268,4 +268,48 @@ describe('sanitizer: semua kode galat & peringatan', () => {
     expect(issues.some((i) => i.code === 'GEOM_GPS_ACCURACY')).toBe(true);
     expect(issues.some((i) => i.code === 'CONSENT_MISSING')).toBe(true);
   });
+
+  const ring = (coords: [number, number][], source: 'GEOJSON' | 'WALK' = 'GEOJSON') =>
+    sanitizeLot(
+      [
+        basePlot({
+          input_mode: 'POLYGON',
+          source,
+          geometry: { type: 'Polygon', coordinates: [coords] },
+        }),
+      ],
+      boundary,
+      cfg,
+    );
+
+  it('GEOM_PRECISION hanya WARNING untuk GeoJSON', () => {
+    const issues = sanitizeLot(
+      [basePlot({ geometry: { type: 'Point', coordinates: [96.82, 4.61] } })],
+      boundary,
+      cfg,
+    );
+    expect(issues.find((i) => i.code === 'GEOM_PRECISION')?.severity).toBe('WARNING');
+  });
+
+  it('GEOM_RING_INVALID untuk cincin terbuka dan cincin < 4 titik', () => {
+    const open = ring([[96.9, 4.7], [96.91, 4.7], [96.91, 4.71], [96.9, 4.71]]);
+    expect(open.some((i) => i.code === 'GEOM_RING_INVALID')).toBe(true);
+    const short = ring([[96.9, 4.7], [96.91, 4.7], [96.9, 4.7]]);
+    expect(short.some((i) => i.code === 'GEOM_RING_INVALID')).toBe(true);
+  });
+
+  it('GEOM_OUT_OF_DISTRICT untuk poligon dengan satu verteks di luar batas', () => {
+    const issues = ring([[96.45, 4.3], [96.44, 4.3], [96.45, 4.31], [96.45, 4.3]]);
+    expect(issues.some((i) => i.code === 'GEOM_OUT_OF_DISTRICT')).toBe(true);
+  });
+
+  it('GEOM_PRECISION tidak muncul untuk titik GPS dengan nol di akhir', () => {
+    // Aplikasi selalu merekam GPS dengan 6 desimal; JSON membuang nol di akhir.
+    const issues = sanitizeLot(
+      [basePlot({ source: 'GPS', geometry: { type: 'Point', coordinates: [96.82345, 4.6123] } })],
+      boundary,
+      cfg,
+    );
+    expect(issues).toEqual([]);
+  });
 });

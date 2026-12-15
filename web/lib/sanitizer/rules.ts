@@ -174,6 +174,9 @@ export function checkPrecision(
   plot: SanitizerPlotInput,
   minDecimals: number,
 ): SanitizerIssue | null {
+  // Aplikasi lapangan selalu merekam 6 desimal. JSON membuang nol di akhir angka,
+  // sehingga hitungan desimal tidak berlaku untuk GPS dan WALK.
+  if (plot.source === 'GPS' || plot.source === 'WALK') return null;
   const severity = plot.source === 'CSV' ? 'ERROR' : 'WARNING';
   if (plot.raw_coords_text && plot.raw_coords_text.length > 0) {
     const low = plot.raw_coords_text.find(

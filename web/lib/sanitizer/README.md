@@ -25,7 +25,7 @@ Komponen **Auto-Sanitizer** (C4 L3) pada API Server, dipanggil sinkron di `POST 
 `npm test` (`web/tests/sanitizer.test.ts`).
 
 ## Test case terkait
-`TC-08`..`TC-13`, `web/tests/sanitizer.test.ts` (12 tes).
+`TC-08`..`TC-13`, `web/tests/sanitizer.test.ts` (16 tes).
 
 ## Status implementasi
 | Bagian | Status |
@@ -36,4 +36,4 @@ Komponen **Auto-Sanitizer** (C4 L3) pada API Server, dipanggil sinkron di `POST 
 1. Kalibrasi ambang luas & jarak bersama koperasi saat problem-owner clinic.
 
 ## Keputusan terkait
-[ADR-002](../docs/decisions/ADR-002_006_ringkasan.md), [ADR-016](../docs/decisions/ADR-016_deteksi_latlon_swapped.md).
+[ADR-002](../../../docs/decisions/ADR-001_006_ringkasan.md), [ADR-016](../../../docs/decisions/ADR-016_deteksi_latlon_swapped.md).

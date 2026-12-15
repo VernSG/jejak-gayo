@@ -5,9 +5,8 @@ import { insertAuditLog } from '@/lib/db/queries/audit';
 import { findLotById, findLotByIdAnyCoop, updateLotStatus } from '@/lib/db/queries/lots';
 import { plotsForLot } from '@/lib/db/queries/plots';
 import { createCheckRun, findRunningCheckRun } from '@/lib/db/queries/runs';
-import { loadDistrictBoundary } from '@/lib/geo/boundary';
 import { executeCheckRunInBackground } from '@/lib/runs/runner';
-import { sanitizeLot } from '@/lib/sanitizer';
+import { sanitizePlotRows } from '@/lib/sanitizer/rows';
 import type { SanitizerIssue } from '@/lib/sanitizer/codes';
 import { CheckStartSchema } from '@/lib/validation/schemas';
 
@@ -66,28 +65,7 @@ export async function POST(
   }
 
   // K-12 & §6.2: Sanitizer sinkron sebelum 202
-  const boundary = loadDistrictBoundary();
-  const sanitizerInputs = plots.map((p) => {
-    const meta = p.capture_meta_json
-      ? (JSON.parse(p.capture_meta_json) as {
-          raw_coords_text?: Array<{ lat: string; lon: string }>;
-        })
-      : null;
-    return {
-      id: p.id,
-      farmer_id: p.farmer_id,
-      plot_code: p.plot_code,
-      input_mode: p.input_mode,
-      source: p.source,
-      geometry: JSON.parse(p.geometry_geojson),
-      raw_coords_text: meta?.raw_coords_text,
-      declared_area_ha: p.declared_area_ha,
-      gps_accuracy_m: p.gps_accuracy_m,
-      consent_status: p.consent_status,
-    };
-  });
-
-  const allIssues = sanitizeLot(sanitizerInputs, boundary);
+  const allIssues = sanitizePlotRows(plots);
   const issuesByPlot = new Map<string, SanitizerIssue[]>();
   for (const iss of allIssues) {
     const arr = issuesByPlot.get(iss.plot_id) ?? [];
