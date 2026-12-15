@@ -29,7 +29,7 @@ npm run smoke:e2e
 ```
 
 ## Test case terkait
-`TC-01`..`TC-24`, `SEC-01`..`SEC-07` (`web/tests/*.test.ts`, `web/scripts/smoke-e2e.ts`).
+`TC-01`..`TC-33`, `SEC-01`..`SEC-08` (`web/tests/*.test.ts`, `web/scripts/smoke-e2e.ts`, `web/scripts/uji-penerimaan.ts`).
 
 ## Status implementasi
 | Bagian | Status |
@@ -44,4 +44,4 @@ npm run smoke:e2e
 3. Isi `COS_CHANGE_MIN` hasil kalibrasi (`TODO(JG-DEC-001)`).
 
 ## Keputusan terkait
-[ADR-001..006](../docs/decisions/ADR-001_006_ringkasan.md), [ADR-007..019](../docs/decisions/README.md).
+[ADR-001..006](../docs/decisions/ADR-001_006_ringkasan.md), [ADR-007..020](../docs/decisions/README.md).

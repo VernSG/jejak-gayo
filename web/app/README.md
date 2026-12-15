@@ -11,7 +11,8 @@ Kontainer **Web App** (C4 L2). Memanggil route `/api/*` dan menyimpan antrean lo
 
 ## Kontrak
 - `/login` — Login kode koperasi + username + PIN
-- `/` — Daftar lot & buat lot
+- `/` — Halaman depan (tanpa masuk)
+- `/lots` — Daftar lot & buat lot
 - `/anggota` — Daftar anggota, tambah anggota (PENGURUS), ubah/cabut persetujuan & izin nama
 - `/lots/[id]` — Dashboard ringkasan lot, jalankan cek, panel detail + visual, modal ekspor
 - `/lots/[id]/input` — Unggah CSV/GeoJSON + pratinjau 10 baris
@@ -39,4 +40,4 @@ Tombol utama minimal tinggi 44 px (`NFR-11`); status lampu selalu disertai ikon 
 1. Uji kegunaan lapangan dengan pengurus & petugas (`OPS-01`/`OPS-02`).
 
 ## Keputusan terkait
-[ADR-010](../docs/decisions/ADR-010_mode_walk.md), [ADR-012](../docs/decisions/ADR-012_label_mode_dan_simulasi.md), [ADR-019](../docs/decisions/ADR-019_sw_dan_sesi.md).
+[ADR-010](../../docs/decisions/ADR-010_mode_walk.md), [ADR-012](../../docs/decisions/ADR-012_label_mode_dan_simulasi.md), [ADR-019](../../docs/decisions/ADR-019_sw_dan_sesi.md).

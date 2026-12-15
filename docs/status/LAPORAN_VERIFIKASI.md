@@ -185,3 +185,38 @@ DB uji selalu berada di folder sementara (`/tmp/claude-0/s/…/scratchpad/{test,
 | Mode lapangan di ponsel (GPS, WALK `watchPosition`, Wake Lock, Service Worker offline, IndexedDB, sinkron setelah online, sesi habis) | Butuh peramban ponsel dengan HTTPS dan GPS | `npm run dev:https`, buka `/lapangan` di ponsel, rekam kebun dalam mode pesawat, nyalakan jaringan, verifikasi `accepted`/`duplicates`, lalu ulangi dengan cookie kedaluwarsa (harus `AUTH_REQUIRED`, antrean utuh). |
 | Kalibrasi `COS_CHANGE_MIN` & ambang WALK | Butuh sampel berlabel dan uji lapangan (`JG-TRN-002`, `JG-DEC-001`, `JG-OFF-001`) | Ikuti `docs/runbook/training-pipeline.md`; catat EXP-007 di File 08. |
 | Kesesuaian `.docx` v1.1 dengan `.md` v1.1 secara visual | Hanya jumlah placeholder yang dibandingkan (sama), bukan tata letak | Buka di Word/LibreOffice dan bandingkan tabel utama. |
+
+## Tindak lanjut (15 Desember 2026)
+
+Bagian ini ditambahkan setelah audit. Temuan auditor di atas tidak diubah. Nomor baris di atas mengacu pada kode saat audit.
+
+| Temuan | Severity | Status | Tindakan |
+| --- | --- | --- | --- |
+| V6-K04 | Major | Ditutup | Halaman lapangan membaca ambang dari bootstrap, dan bootstrap membaca `rules.ts`. |
+| V6-K09/10/11 | Major | Ditutup | Run yang gagal tampil di dashboard dengan alasan Bahasa Indonesia. |
+| V6-K17 | Major | Ditutup | Model ditolak dengan `MODEL_HASH_MISSING` atau `MODEL_HASH_MISMATCH`. |
+| V9-02 | Major | Ditutup | Backoff 5 s → 10 s → 20 s, maksimal 5 menit. |
+| V12-02, V12-03 | Major | Ditutup | File 03, 04, 05, dan 09 selaras dengan repo. Gambar 03 dan 04 digambar ulang. |
+| V1-03 | Minor | Sebagian | Template proposal disalin ke `docs/source/`. Duplikat di root belum dihapus; tim harus memutuskan. |
+| V1-04 | Minor | Ditutup | `tsconfig.tsbuildinfo` keluar dari indeks git dan diabaikan. |
+| V2-08 | Minor | Ditutup | Versi di `web/package.json` sekarang eksak. |
+| V2-10 | Minor | Ditutup | Smoke test mengenali venv macOS/Linux dan menghentikan seluruh grup proses. |
+| V5-05, V5-06 | Minor | Ditutup | AI Service memakai `ErrorResponse`. `openapi.yaml` memuat respons galat dan lulus `openapi-spec-validator`. |
+| V6-K05 | Minor | Kode selesai | Belum diuji dengan GEE nyata (`JG-AI-003`). |
+| V7-03, V8-02, V9-03 | Minor | Ditutup | Tes varian sanitizer, nilai batas, dan modul offline ditambahkan. |
+| V8-04 | Minor | Ditutup | Kode galat run punya kalimat di `messages.id.ts`. |
+| V10-SEC02 | Minor | Ditutup | Status 404 untuk kebun koperasi lain ditetapkan di [ADR-020](../decisions/ADR-020_status_akses_lintas_koperasi.md). |
+| V10-SEC05 | Minor | Ditutup | Pembulatan koordinat membaca `RULES.logging.coordPrecision`. Uji SEC-05 tidak menemukan koordinat di log. |
+| V11-01 | Minor | Sebagian | `shared/README.md` memakai template lengkap. README folder data (`cache`, `secrets`, `models`, `labels`) tetap singkat. |
+| V11-03 | Minor | Ditutup | Diagram F1 dan F2 valid. |
+| V11-08 | Minor | Ditutup | `STATUS_MODUL.md` membedakan kode selesai dan uji nyata. |
+| V12-05 | Minor | Ditutup | [19] dan [20] ada di File 02 v1.1 dan File 09. |
+| V12-06 | Minor | Ditutup | Baris T−2 jam dan T−1 jam dipulihkan di File 03. |
+
+Hasil uji ulang: lint, typecheck, dan build lulus; Vitest 43/43; pytest 25/25; smoke 3 varian lulus; uji penerimaan 30 PASS, 0 FAIL. Bagian "Tidak bisa diuji" tetap berlaku untuk GEE nyata, model nyata, dan ponsel.
+
+### Tambahan: model pra-rilis (15 Desember 2026)
+
+**Pembaruan:** model demo sekarang `pra_rilis_peta_20261215` dengan label peta terbuka ([hasil](../hasil/Model_Pra_Rilis_Peta_20261215.md)). Paragraf berikut mencatat model pertama.
+
+Model `pra_rilis_ai_20261215` dilatih dengan label AI dan data satelit terbuka ([ADR-021](../decisions/ADR-021_data_terbuka_dan_model_pra_rilis.md), [hasil](../hasil/Model_Pra_Rilis_AI_20261215.md)). Uji ulang: Vitest 48/48; pytest 38/38; smoke 3 varian lulus; uji penerimaan 30 PASS, 0 FAIL. GEE, label manusia, dan ponsel tetap belum diuji.

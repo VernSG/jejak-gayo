@@ -10,7 +10,7 @@ FR-01..FR-20, NFR-08..NFR-10.
 Kontainer **API Server** (C4 L2). Memvalidasi input via Zod (`lib/validation`), memeriksa kepemilikan `cooperative_id`, mengakses SQLite (`lib/db`), dan memicu `lib/runs/runner.ts`.
 
 ## Kontrak
-Lihat spesifikasi lengkap pada [shared/contracts/openapi.yaml](../../shared/contracts/openapi.yaml). Seluruh galat mengembalikan amplop `{ request_id, error: { code, message, details? } }`.
+Lihat spesifikasi lengkap pada [shared/contracts/openapi.yaml](../../../shared/contracts/openapi.yaml). Seluruh galat mengembalikan amplop `{ request_id, error: { code, message, details? } }`.
 
 ## Aturan dan ambang
 Ukuran unggah maksimal 5 MB; sinkronisasi maksimal 20 item per permintaan; cek kepemilikan `cooperative_id` di setiap route.
@@ -22,7 +22,7 @@ Ukuran unggah maksimal 5 MB; sinkronisasi maksimal 20 item per permintaan; cek k
 `npm run smoke:e2e`.
 
 ## Test case terkait
-`SEC-01`..`SEC-06`, `TC-01`..`TC-24`.
+`SEC-01`..`SEC-08`, `TC-01`..`TC-33`.
 
 ## Status implementasi
 | Bagian | Status |
@@ -33,4 +33,4 @@ Ukuran unggah maksimal 5 MB; sinkronisasi maksimal 20 item per permintaan; cek k
 1. Tidak ada P0 tersisa di lapisan API.
 
 ## Keputusan terkait
-[ADR-008](../docs/decisions/ADR-008_persetujuan_dan_izin_nama.md), [ADR-015](../docs/decisions/ADR-015_check_runs_dan_job.md), [ADR-018](../docs/decisions/ADR-018_ekspor_impor_dan_perbaikan_prd.md).
+[ADR-008](../../../docs/decisions/ADR-008_persetujuan_dan_izin_nama.md), [ADR-015](../../../docs/decisions/ADR-015_check_runs_dan_job.md), [ADR-018](../../../docs/decisions/ADR-018_ekspor_impor_dan_perbaikan_prd.md).
