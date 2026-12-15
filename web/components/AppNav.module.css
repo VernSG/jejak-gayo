@@ -1,0 +1,115 @@
+/* Garis ganda di bawah: tinta 1px, jarak 2px, garis tipis 1px */
+.header {
+  border-bottom: 1px solid var(--color-ink);
+  box-shadow: 0 3px 0 -1px var(--color-paper), 0 4px 0 -1px var(--color-grid-strong);
+}
+
+.inner {
+  max-width: var(--container);
+  margin-inline: auto;
+  padding-inline: var(--gutter);
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  column-gap: var(--space-md);
+}
+
+.brandRow {
+  grid-area: 1 / 1;
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  min-height: 60px;
+  font-family: var(--font-display);
+  font-weight: var(--display-weight);
+  font-size: 1.375rem;
+  letter-spacing: var(--tracking-display);
+  white-space: nowrap;
+}
+
+.accountRow {
+  grid-area: 1 / 2;
+  display: flex;
+  align-items: center;
+  gap: var(--space-md);
+}
+
+.identity {
+  display: none;
+  max-width: 420px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--text-sm);
+  color: var(--color-muted);
+}
+
+.logoutBtn {
+  min-height: 44px;
+  padding-inline: var(--space-sm);
+  font-size: var(--text-sm);
+}
+
+.nav {
+  grid-area: 2 / 1 / 2 / -1;
+  display: flex;
+  justify-content: space-between;
+  border-top: 1px solid var(--color-rule);
+}
+
+.navLink {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  min-height: 48px;
+  font-weight: 500;
+  color: var(--color-muted);
+  white-space: nowrap;
+}
+
+.navLink:hover,
+.navLinkActive {
+  color: var(--color-ink);
+}
+
+.navLinkActive::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 -1px;
+  height: 4px;
+  background: var(--color-accent);
+}
+
+@media (min-width: 768px) {
+  .inner {
+    grid-template-columns: auto 1fr auto;
+    column-gap: var(--space-xl);
+  }
+
+  .brand {
+    min-height: 68px;
+  }
+
+  .nav {
+    grid-area: 1 / 2;
+    justify-content: flex-start;
+    gap: var(--space-lg);
+    border-top: 0;
+  }
+
+  .navLink {
+    min-height: 68px;
+  }
+
+  .accountRow {
+    grid-area: 1 / 3;
+  }
+}
+
+@media (min-width: 1100px) {
+  .identity {
+    display: inline;
+  }
+}

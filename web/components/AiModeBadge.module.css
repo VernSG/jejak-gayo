@@ -1,0 +1,35 @@
+.strip {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-xs);
+  color: var(--color-ink-2);
+  font-size: var(--text-sm);
+  line-height: 1.45;
+}
+
+.icon {
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.list {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2xs) var(--space-md);
+}
+
+.item {
+  font-weight: 500;
+}
+
+.divider {
+  display: none;
+  width: 1px;
+  height: 1rem;
+  background: var(--color-muted);
+}
+
+@media (min-width: 768px) {
+  .divider { display: inline-block; }
+}

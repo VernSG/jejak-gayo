@@ -1,6 +1,12 @@
+import fs from 'node:fs';
+import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { decideTrafficLight, type AiResultInput } from '@/lib/decision/merge';
-import { REASON_MESSAGES_ID } from '@/lib/messages.id';
+import {
+  describeIssueDetail,
+  getRunErrorMessage,
+  REASON_MESSAGES_ID,
+} from '@/lib/messages.id';
 import { SANITIZER_CODES } from '@/lib/sanitizer/codes';
 
 function ai(overrides: Partial<AiResultInput> = {}): AiResultInput {
@@ -126,5 +132,46 @@ describe('decision merge v1.1 & messages.id completeness', () => {
       expect(REASON_MESSAGES_ID[code]).toBeTruthy();
       expect(REASON_MESSAGES_ID[code].length).toBeGreaterThan(10);
     }
+  });
+
+  it('nilai batas: keyakinan 0,80 dan cosine tepat di ambang menghasilkan Hijau', () => {
+    const cfg = { confidenceMin: 0.8, cosChangeMin: 0.85 };
+    const withCos = (cos: number) =>
+      ai({
+        confidence: 0.8,
+        features: { cos_sim: cos, euclid_dist: 0.2, coffee_p_base: 0.8, coffee_p_cur: 0.8 },
+      });
+    expect(decideTrafficLight([], withCos(0.94), cfg).light).toBe('GREEN');
+    expect(decideTrafficLight([], withCos(0.85), cfg).light).toBe('GREEN');
+    expect(decideTrafficLight([], withCos(0.8499), cfg).reason_code).toBe('CHANGE_DETECTED');
+  });
+
+  it('kalimat di reason-codes.md sama dengan messages.id.ts', () => {
+    const md = fs.readFileSync(
+      path.resolve(process.cwd(), '../shared/contracts/reason-codes.md'),
+      'utf8',
+    );
+    const rows = [...md.matchAll(/^\| `([A-Z0-9_]+)` \| [^|]+ \| (.+) \|$/gm)].map(
+      (m) => [m[1], m[2]],
+    );
+    expect(Object.fromEntries(rows)).toEqual(REASON_MESSAGES_ID);
+  });
+
+  it('kode galat run punya kalimat Indonesia', () => {
+    for (const c of ['YEARS_MISMATCH', 'SERVER_RESTARTED', 'INTERNAL_RUN_ERROR']) {
+      expect(getRunErrorMessage(c)).toBeTruthy();
+      expect(getRunErrorMessage(c)).not.toContain(c);
+    }
+    expect(getRunErrorMessage(null)).toBeNull();
+  });
+
+  it('detail temuan menyebut koordinat usulan dan kebun lawan', () => {
+    expect(
+      describeIssueDetail('GEOM_LATLON_SWAPPED', { suggested: { lat: 4.65, lon: 96.86789 } }),
+    ).toBe('Usulan: lintang 4.650000, bujur 96.867890.');
+    expect(
+      describeIssueDetail('GEOM_OVERLAP', { other_plot_id: 'plt_b', overlap_m2: 840.5 }, () => 'KBN-B'),
+    ).toBe('Kebun lawan: KBN-B. Luas irisan: 840.5 m².');
+    expect(describeIssueDetail('CONSENT_MISSING', {})).toBeNull();
   });
 });

@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { displayMode } from '@/lib/ai/mode';
 import { errorJson, newRequestId, requireSession } from '@/lib/api-utils';
 import { findLotById, findLotByIdAnyCoop } from '@/lib/db/queries/lots';
 import { plotsForLot } from '@/lib/db/queries/plots';
@@ -7,7 +8,7 @@ import {
   findRunningCheckRun,
   listChecksForRun,
 } from '@/lib/db/queries/runs';
-import { getReasonMessage } from '@/lib/messages.id';
+import { getReasonMessage, getRunErrorMessage } from '@/lib/messages.id';
 
 export async function GET(
   _req: Request,
@@ -82,7 +83,8 @@ export async function GET(
       ? {
           id: latestRun.id,
           state: latestRun.state,
-          mode: latestRun.mode,
+          mode: displayMode(latestRun.mode, checks.map((c) => c.data_source)),
+          model_version: latestRun.model_version,
           years: {
             baseline: latestRun.baseline_year,
             embedding: latestRun.embedding_year,
@@ -91,6 +93,7 @@ export async function GET(
           total: latestRun.total,
           done: latestRun.done,
           error_code: latestRun.error_code,
+          error_message: getRunErrorMessage(latestRun.error_code),
         }
       : null,
     counts: { green, yellow, red, pending, total: plots.length },

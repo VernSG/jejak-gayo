@@ -34,4 +34,4 @@ Komponen **Decision Merger** (C4 L3) pada API Server, dipanggil oleh `lib/runs/r
 1. `TODO(JG-DEC-001)`: Isi `COS_CHANGE_MIN` di `web/.env` setelah kalibrasi `EXP-007`.
 
 ## Keputusan terkait
-[ADR-014](../docs/decisions/ADR-014_keputusan_tunggal_dan_rules.md).
+[ADR-014](../../../docs/decisions/ADR-014_keputusan_tunggal_dan_rules.md).

@@ -1,0 +1,45 @@
+.kendali { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-xs); }
+.kendali label { width: 200px; }
+.kendali a { min-height: 60px; }
+
+.peta {
+  height: clamp(420px, 68dvh, 820px);
+  border-radius: var(--radius-card);
+  box-shadow: 0 0 0 1px var(--color-ink);
+  background: var(--color-paper-3);
+  font-family: var(--font-body);
+  isolation: isolate;
+}
+
+.peta :global(.leaflet-tile-pane) { filter: saturate(0.45) sepia(0.12); }
+.peta :global(.leaflet-popup-content-wrapper) { border-radius: var(--radius-card); box-shadow: 0 0 0 1px var(--color-ink), var(--shadow-card); }
+.peta :global(.leaflet-popup-content) { margin: var(--space-sm) var(--space-md); font-family: var(--font-body); font-size: var(--text-md); line-height: 1.5; }
+.peta :global(.leaflet-popup-content strong) { font-family: var(--font-display); font-weight: var(--display-weight); font-size: var(--text-lg); }
+.peta :global(.leaflet-popup-content a) { display: inline-flex; align-items: center; min-height: 44px; color: var(--color-ink); font-weight: 500; text-decoration: underline; text-underline-offset: 0.2em; }
+.peta :global(.leaflet-bar a) { color: var(--color-ink); }
+
+.hijau { --lampu: var(--color-green-mark); color: var(--color-green); }
+.kuning { --lampu: var(--color-yellow-mark); color: var(--color-yellow); }
+.merah { --lampu: var(--color-red-mark); color: var(--color-red); }
+.belum { --lampu: var(--color-muted); color: var(--color-muted); }
+
+/* Bentuk berbeda untuk tiap lampu, jadi peta tetap terbaca tanpa warna */
+.penanda { display: grid; place-items: center; }
+.penanda::before,
+.penanda::after { content: ''; grid-area: 1 / 1; }
+.penanda::before { width: 26px; height: 26px; background: var(--color-ink); }
+.penanda::after { width: 21px; height: 21px; background: var(--lampu); }
+.cakram::before,
+.cakram::after,
+.cincin::before,
+.cincin::after { border-radius: 50%; }
+.cincin::after { width: 14px; height: 14px; background: var(--color-paper-2); }
+.wajik::before,
+.wajik::after { clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); }
+.segitiga::before,
+.segitiga::after { clip-path: polygon(50% 2%, 100% 94%, 0 94%); }
+.segitiga::after { width: 19px; height: 19px; margin-top: 3px; }
+.batas { stroke: var(--lampu); fill: var(--lampu); }
+
+.keterangan { list-style: none; display: flex; flex-wrap: wrap; gap: var(--space-xs) var(--space-lg); margin: var(--space-md) 0 0; padding: 0; font-weight: 500; }
+.keterangan li { display: inline-flex; align-items: center; gap: var(--space-xs); }

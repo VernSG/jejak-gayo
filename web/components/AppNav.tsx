@@ -1,68 +1,74 @@
 'use client';
 
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
+import { LogOut } from 'lucide-react';
+import { formatRole } from './labels';
+import styles from './AppNav.module.css';
 
-export function AppNav({
-  cooperativeName,
-  userDisplayName,
-  role,
-}: {
+interface AppNavProps {
   cooperativeName?: string;
   userDisplayName?: string;
   role?: string;
-}) {
+}
+
+const NAV_ITEMS = [
+  { href: '/lots', label: 'Daftar lot', match: (p: string) => p.startsWith('/lots') },
+  { href: '/anggota', label: 'Anggota', match: (p: string) => p.startsWith('/anggota') },
+  { href: '/lapangan', label: 'Mode lapangan', match: (p: string) => p.startsWith('/lapangan') },
+];
+
+export function AppNav({ cooperativeName, userDisplayName, role }: AppNavProps) {
   const router = useRouter();
+  const pathname = usePathname() ?? '/';
 
   async function handleLogout() {
     await fetch('/api/auth/logout', { method: 'POST' });
     router.push('/login');
   }
 
+  const roleText = formatRole(role);
+  const identityParts = [
+    cooperativeName,
+    userDisplayName ? (roleText ? `${userDisplayName} (${roleText})` : userDisplayName) : undefined,
+  ].filter(Boolean);
+
   return (
-    <header
-      style={{
-        background: '#0f172a',
-        color: '#ffffff',
-        padding: '0.75rem 1.25rem',
-        display: 'flex',
-        flexWrap: 'wrap',
-        alignItems: 'center',
-        justifyContent: 'space-between',
-        gap: '0.75rem',
-      }}
-    >
-      <div style={{ display: 'flex', alignItems: 'center', gap: '1.25rem', flexWrap: 'wrap' }}>
-        <Link href="/" style={{ fontWeight: 800, fontSize: 18 }}>
-          JEJAK GAYO
-        </Link>
-        <nav style={{ display: 'flex', gap: '1rem', fontSize: 14 }}>
-          <Link href="/">Daftar Lot</Link>
-          <Link href="/anggota">Anggota &amp; Persetujuan</Link>
-          <Link href="/lapangan">Mode Lapangan</Link>
+    <header className={styles.header}>
+      <div className={styles.inner}>
+        <div className={styles.brandRow}>
+          <Link href="/lots" className={styles.brand}>
+            Jejak Gayo
+          </Link>
+        </div>
+
+        <nav className={styles.nav} aria-label="Navigasi utama">
+          {NAV_ITEMS.map((item) => {
+            const active = item.match(pathname);
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                aria-current={active ? 'page' : undefined}
+                className={
+                  active ? `${styles.navLink} ${styles.navLinkActive}` : styles.navLink
+                }
+              >
+                {item.label}
+              </Link>
+            );
+          })}
         </nav>
-      </div>
-      <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', fontSize: 13 }}>
-        {cooperativeName && <span>{cooperativeName}</span>}
-        {userDisplayName && (
-          <span style={{ opacity: 0.85 }}>
-            ({userDisplayName} · {role})
-          </span>
-        )}
-        <button
-          type="button"
-          onClick={handleLogout}
-          style={{
-            background: '#334155',
-            color: '#fff',
-            border: 'none',
-            borderRadius: 6,
-            padding: '6px 10px',
-            cursor: 'pointer',
-          }}
-        >
-          Keluar
-        </button>
+
+        <div className={styles.accountRow}>
+          {identityParts.length > 0 && (
+            <span className={styles.identity}>{identityParts.join(', ')}</span>
+          )}
+          <button type="button" onClick={handleLogout} className={`btn ${styles.logoutBtn}`}>
+            <LogOut size={16} aria-hidden="true" />
+            <span>Keluar</span>
+          </button>
+        </div>
       </div>
     </header>
   );

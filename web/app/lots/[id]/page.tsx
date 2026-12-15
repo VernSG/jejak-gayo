@@ -1,21 +1,49 @@
 'use client';
 
-import { use, useEffect, useState } from 'react';
+import { Suspense, use, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { ArrowLeft, ChevronRight, Map as MapIcon, Search, Upload, X } from 'lucide-react';
 import { AiModeBadge } from '@/components/AiModeBadge';
 import { AppNav } from '@/components/AppNav';
+import { ExportDialog } from '@/components/ExportDialog';
+import { GoogleEarthButtons } from '@/components/GoogleEarthButtons';
+import {
+  formatAreaHa,
+  formatClassPred,
+  formatConfidenceLabel,
+  formatDataSource,
+  formatDecimal3,
+  formatInputMode,
+  formatLotStatus,
+  formatMeters,
+  formatPlotSource,
+  formatSeverity,
+  sortPlotsByPriority,
+  type TrafficLight,
+} from '@/components/labels';
+import { getReasonTitle } from '@/components/reasonTitles';
+import { SatelliteThumb } from '@/components/SatelliteThumb';
+import {
+  StatusSummaryBar,
+  type StatusFilterValue,
+} from '@/components/StatusSummaryBar';
 import { TrafficLightChip } from '@/components/TrafficLightChip';
+import type { SupportedGeometry } from '@/lib/geo/normalize';
+import styles from './lotDetail.module.css';
 
 interface PlotSummary {
   id: string;
   plot_code: string;
   farmer: string;
+  member_code?: string;
   village: string | null;
   consent_status: string;
+  name_consent?: boolean;
   input_mode: 'POINT' | 'POLYGON';
+  source?: string;
   area_ha: number | null;
-  light: 'GREEN' | 'YELLOW' | 'RED' | null;
+  light: TrafficLight;
   reason_code: string | null;
   reason_message: string | null;
   data_source: string | null;
@@ -26,18 +54,28 @@ interface CompareData {
     id: string;
     plot_code: string;
     farmer_name: string;
+    member_code?: string;
     village: string | null;
+    consent_status?: string;
     input_mode: string;
     source: string;
     declared_area_ha: number | null;
     computed_area_ha: number | null;
     gps_accuracy_m: number | null;
+    geometry: SupportedGeometry;
   };
   thumb_base_url: string | null;
   thumb_cur_url: string | null;
-  issues: Array<{ code: string; severity: string; message: string; detail: unknown }>;
+  thumb_bbox: [number, number, number, number] | null;
+  years: { baseline: number; current: number } | null;
+  issues: Array<{
+    code: string;
+    severity: string;
+    message: string;
+    detail_text: string | null;
+  }>;
   check: {
-    light: 'GREEN' | 'YELLOW' | 'RED' | null;
+    light: TrafficLight;
     reason_code: string | null;
     reason_message: string | null;
     class_pred: string | null;
@@ -52,48 +90,58 @@ interface CompareData {
   } | null;
 }
 
-export default function LotDashboardPage({
-  params,
-}: {
-  params: Promise<{ id: string }>;
-}) {
-  const { id } = use(params);
-  const router = useRouter();
-  const [data, setData] = useState<{
-    lot: { id: string; lot_code: string; harvest_season: string; status: string };
-    latest_run: {
-      id: string;
-      state: string;
-      mode: string;
-      years: { baseline: number; embedding: number; coffee: number };
-      total: number;
-      done: number;
-      error_code: string | null;
-    } | null;
-    counts: { green: number; yellow: number; red: number; pending: number; total: number };
-    plots: PlotSummary[];
-  } | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [filterLight, setFilterLight] = useState<string>('ALL');
-  const [checking, setChecking] = useState(false);
+interface LotResponse {
+  lot: { id: string; lot_code: string; harvest_season: string; status: string };
+  latest_run: {
+    id: string;
+    state: string;
+    mode: string;
+    model_version: string | null;
+    years: { baseline: number; embedding: number; coffee: number };
+    total: number;
+    done: number;
+    error_code: string | null;
+    error_message: string | null;
+  } | null;
+  counts: { green: number; yellow: number; red: number; pending: number; total: number };
+  plots: PlotSummary[];
+}
 
+interface MeInfo {
+  user: { display_name: string; role: string };
+  cooperative: { name: string };
+}
+
+function LotDashboardContent({ id }: { id: string }) {
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const requestedPlotId = searchParams.get('kebun');
+
+  const [me, setMe] = useState<MeInfo | null>(null);
+  const [data, setData] = useState<LotResponse | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
+
+  const [filterLight, setFilterLight] = useState<StatusFilterValue>('ALL');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [checking, setChecking] = useState(false);
+  const [checkError, setCheckError] = useState<string | null>(null);
+
+  const [selectedPlotId, setSelectedPlotId] = useState<string | null>(null);
+  const [mobileDetailOpen, setMobileDetailOpen] = useState(false);
+  const [isDesktop, setIsDesktop] = useState(true);
   const [detail, setDetail] = useState<CompareData | null>(null);
   const [detailLoading, setDetailLoading] = useState(false);
+  const [detailError, setDetailError] = useState<string | null>(null);
 
   const [exportOpen, setExportOpen] = useState(false);
-  const [includeYellow, setIncludeYellow] = useState(false);
-  const [includeName, setIncludeName] = useState(false);
-  const [exportResult, setExportResult] = useState<{
-    geojson_url: string;
-    pdf_url: string;
-    sha256: { geojson: string; pdf: string };
-    plots_included: number;
-    is_simulation: boolean;
-  } | null>(null);
-  const [exportError, setExportError] = useState<string | null>(null);
 
-  async function loadLot() {
+  const detailReqSeq = useRef(0);
+  const initialSelectionDone = useRef(false);
+  const lastTriggerRef = useRef<HTMLButtonElement | null>(null);
+  const mobileBackBtnRef = useRef<HTMLButtonElement | null>(null);
+
+  const loadLot = useCallback(async () => {
     try {
       const resp = await fetch(`/api/lots/${id}`);
       if (resp.status === 401) {
@@ -102,35 +150,177 @@ export default function LotDashboardPage({
       }
       const json = await resp.json();
       if (!resp.ok) {
-        setError(json?.error?.message ?? 'Gagal memuat lot.');
+        setLoadError(json?.error?.message ?? 'Gagal memuat data lot.');
         return;
       }
+      setLoadError(null);
       setData(json);
     } catch {
-      setError('Gagal terhubung ke server.');
+      setLoadError('Tidak dapat terhubung ke server. Periksa sambungan lalu coba lagi.');
     } finally {
       setLoading(false);
     }
-  }
+  }, [id, router]);
 
   useEffect(() => {
     void loadLot();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [id]);
+    fetch('/api/auth/me')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (d) setMe(d);
+      })
+      .catch(() => {});
+  }, [loadLot]);
 
-  // Polling 2 detik saat run RUNNING (FR-20)
+  // Polling 2 detik saat pemeriksaan berjalan (FR-20)
   useEffect(() => {
     if (data?.latest_run?.state !== 'RUNNING') return;
     const t = setInterval(() => {
       void loadLot();
     }, 2000);
     return () => clearInterval(t);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [data?.latest_run?.state]);
+  }, [data?.latest_run?.state, loadLot]);
+
+  const sortedPlots = useMemo(
+    () => (data ? sortPlotsByPriority(data.plots) : []),
+    [data],
+  );
+
+  const visiblePlots = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return sortedPlots.filter((p) => {
+      const matchesLight =
+        filterLight === 'ALL' ? true : (p.light ?? 'PENDING') === filterLight;
+      if (!matchesLight) return false;
+      if (!q) return true;
+      return (
+        p.plot_code.toLowerCase().includes(q) ||
+        p.farmer.toLowerCase().includes(q) ||
+        (p.village?.toLowerCase().includes(q) ?? false)
+      );
+    });
+  }, [sortedPlots, filterLight, searchQuery]);
+
+  const fetchDetail = useCallback(async (plotId: string) => {
+    const reqId = detailReqSeq.current + 1;
+    detailReqSeq.current = reqId;
+    setDetailLoading(true);
+    setDetailError(null);
+    try {
+      const resp = await fetch(`/api/plots/${plotId}/compare`);
+      if (reqId !== detailReqSeq.current) return;
+      if (resp.status === 401) {
+        router.push('/login');
+        return;
+      }
+      const json = await resp.json();
+      if (!resp.ok) {
+        setDetail(null);
+        setDetailError(json?.error?.message ?? 'Gagal memuat detail kebun.');
+        return;
+      }
+      setDetail(json);
+    } catch {
+      if (reqId !== detailReqSeq.current) return;
+      setDetail(null);
+      setDetailError('Tidak dapat terhubung ke server saat memuat detail kebun.');
+    } finally {
+      if (reqId === detailReqSeq.current) {
+        setDetailLoading(false);
+      }
+    }
+  }, [router]);
+
+  const selectPlot = useCallback(
+    (plotId: string, openOnMobile: boolean, triggerEl?: HTMLButtonElement | null) => {
+      if (triggerEl) {
+        lastTriggerRef.current = triggerEl;
+      }
+      setSelectedPlotId(plotId);
+      if (openOnMobile) {
+        setMobileDetailOpen(true);
+      }
+      void fetchDetail(plotId);
+    },
+    [fetchDetail],
+  );
+
+  // Pilih kebun awal: ikuti ?kebun=<id>, atau kebun prioritas pertama di desktop
+  useEffect(() => {
+    if (!data || sortedPlots.length === 0) return;
+
+    if (requestedPlotId && sortedPlots.some((p) => p.id === requestedPlotId)) {
+      if (selectedPlotId !== requestedPlotId || !initialSelectionDone.current) {
+        initialSelectionDone.current = true;
+        const isSmall =
+          typeof window !== 'undefined' && !window.matchMedia('(min-width: 1024px)').matches;
+        selectPlot(requestedPlotId, isSmall);
+      }
+      return;
+    }
+
+    if (!initialSelectionDone.current) {
+      initialSelectionDone.current = true;
+      selectPlot(sortedPlots[0].id, false);
+    }
+  }, [data, sortedPlots, requestedPlotId, selectedPlotId, selectPlot]);
+
+  // Saat filter atau pencarian berubah di desktop, arahkan detail ke baris pertama yang tampak
+  useEffect(() => {
+    if (!initialSelectionDone.current) return;
+    if (visiblePlots.length === 0) return;
+    if (selectedPlotId && visiblePlots.some((p) => p.id === selectedPlotId)) return;
+    selectPlot(visiblePlots[0].id, false);
+  }, [visiblePlots, selectedPlotId, selectPlot]);
+
+  // Muat ulang detail kebun terpilih ketika pemeriksaan baru selesai
+  const prevRunState = useRef<string | null>(null);
+  useEffect(() => {
+    const curState = data?.latest_run?.state ?? null;
+    if (prevRunState.current === 'RUNNING' && curState === 'DONE' && selectedPlotId) {
+      void fetchDetail(selectedPlotId);
+    }
+    prevRunState.current = curState;
+  }, [data?.latest_run?.state, selectedPlotId, fetchDetail]);
+
+  const closeMobileDetail = useCallback(() => {
+    setMobileDetailOpen(false);
+    requestAnimationFrame(() => {
+      lastTriggerRef.current?.focus();
+    });
+  }, []);
+
+  useEffect(() => {
+    const mq = window.matchMedia('(min-width: 1024px)');
+    const sync = () => setIsDesktop(mq.matches);
+    sync();
+    mq.addEventListener('change', sync);
+    return () => mq.removeEventListener('change', sync);
+  }, []);
+
+  // Kelola fokus & tombol Esc untuk tampilan detail layar penuh di ponsel
+  useEffect(() => {
+    if (!mobileDetailOpen || isDesktop) return;
+
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    mobileBackBtnRef.current?.focus();
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        closeMobileDetail();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [mobileDetailOpen, isDesktop, closeMobileDetail]);
 
   async function handleRunCheck() {
     setChecking(true);
-    setError(null);
+    setCheckError(null);
     try {
       const resp = await fetch(`/api/lots/${id}/check`, {
         method: 'POST',
@@ -139,364 +329,600 @@ export default function LotDashboardPage({
       });
       const json = await resp.json();
       if (!resp.ok) {
-        setError(json?.error?.message ?? 'Gagal menjalankan cek.');
+        setCheckError(json?.error?.message ?? 'Gagal memulai pemeriksaan lot.');
         return;
       }
       await loadLot();
+      if (selectedPlotId) {
+        void fetchDetail(selectedPlotId);
+      }
     } catch {
-      setError('Gagal menghubungi server.');
+      setCheckError('Tidak dapat terhubung ke server untuk menjalankan cek.');
     } finally {
       setChecking(false);
     }
   }
 
-  async function openDetail(plotId: string) {
-    setDetailLoading(true);
-    try {
-      const resp = await fetch(`/api/plots/${plotId}/compare`);
-      if (resp.ok) {
-        setDetail(await resp.json());
-      }
-    } finally {
-      setDetailLoading(false);
-    }
-  }
+  const selectedSummary = useMemo(
+    () => sortedPlots.find((p) => p.id === selectedPlotId) ?? null,
+    [sortedPlots, selectedPlotId],
+  );
 
-  async function handleExport() {
-    if (!data?.latest_run) return;
-    setExportError(null);
-    setExportResult(null);
-    const resp = await fetch(`/api/lots/${id}/export`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        run_id: data.latest_run.id,
-        include: includeYellow ? ['GREEN', 'YELLOW'] : ['GREEN'],
-        include_producer_name: includeName,
-      }),
-    });
-    const json = await resp.json();
-    if (!resp.ok) {
-      setExportError(json?.error?.message ?? 'Gagal mengekspor paket bukti.');
-      return;
-    }
-    setExportResult(json);
-  }
-
-  const visiblePlots =
-    data?.plots.filter((p) =>
-      filterLight === 'ALL' ? true : (p.light ?? 'PENDING') === filterLight,
-    ) ?? [];
+  const isRunning = checking || data?.latest_run?.state === 'RUNNING';
+  const isEmptyLot = (data?.counts.total ?? 0) === 0;
+  const isDoneAllChecked =
+    data !== null &&
+    !isEmptyLot &&
+    data.latest_run?.state === 'DONE' &&
+    data.counts.pending === 0;
+  const canExport =
+    data !== null && !isEmptyLot && data.latest_run?.state === 'DONE';
 
   return (
     <>
-      <AppNav />
-      <main style={{ maxWidth: 1120, margin: '1.5rem auto', padding: '0 1rem', display: 'grid', gap: '1rem' }}>
+      <AppNav
+        cooperativeName={me?.cooperative?.name}
+        userDisplayName={me?.user?.display_name}
+        role={me?.user?.role}
+      />
+      <main id="konten-utama" className="page">
         {loading ? (
-          <div className="card">Memuat dashboard lot…</div>
-        ) : error ? (
-          <div className="card" style={{ background: '#fee2e2', color: '#991b1b' }}>
-            {error}
+          <div className={styles.stateBox} role="status">
+            <p className={styles.lotMeta}>Memuat data lot…</p>
+          </div>
+        ) : loadError && !data ? (
+          <div className={styles.stateBox}>
+            <div className="notice notice-error" role="alert">
+              <span>{loadError}</span>
+            </div>
+            <div>
+              <button
+                type="button"
+                className="btn btn-primary"
+                onClick={() => {
+                  setLoading(true);
+                  void loadLot();
+                }}
+              >
+                Coba lagi
+              </button>
+            </div>
           </div>
         ) : data ? (
           <>
-            <section className="card" style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: '1rem' }}>
-              <div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
-                  <h1 style={{ margin: 0, fontSize: 22 }}>{data.lot.lot_code}</h1>
-                  <AiModeBadge mode={data.latest_run?.mode} />
-                </div>
-                <div style={{ fontSize: 13, color: '#475569', marginTop: 4 }}>
-                  Musim {data.lot.harvest_season} · Status Lot: <strong>{data.lot.status}</strong>
+            <section className={styles.lotHeader} aria-label="Ringkasan lot">
+              <div className={styles.headerTop}>
+                <div className={styles.headerTitleBlock}>
+                  <h1 className={styles.lotTitle}>{data.lot.lot_code}</h1>
+                  <p className={`${styles.lotMeta} tabular`}>
+                    Musim {data.lot.harvest_season}, {data.counts.total} kebun (
+                    {formatLotStatus(data.lot.status)})
+                  </p>
                   {data.latest_run && (
-                    <span>
-                      {' '}· Tahun data: {data.latest_run.years.baseline} vs {data.latest_run.years.embedding} (pembukaan setelah {data.latest_run.years.embedding} tidak terdeteksi)
-                    </span>
+                    <p className={`${styles.lotDataNote} tabular`}>
+                      Data satelit {data.latest_run.years.baseline} dibandingkan{' '}
+                      {data.latest_run.years.embedding}. Pembukaan lahan setelah{' '}
+                      {data.latest_run.years.embedding} tidak terdeteksi.
+                    </p>
+                  )}
+                </div>
+
+                <div className={styles.headerActions}>
+                  <Link className="btn" href={`/lots/${id}/map`}>
+                    <MapIcon size={16} aria-hidden="true" />
+                    <span>Peta</span>
+                  </Link>
+
+                  {!isEmptyLot && (
+                    <Link className="btn" href={`/lots/${id}/input`}>
+                      <Upload size={16} aria-hidden="true" />
+                      <span>Unggah</span>
+                    </Link>
+                  )}
+
+                  {isEmptyLot ? (
+                    <Link className="btn btn-primary" href={`/lots/${id}/input`}>
+                      <Upload size={16} aria-hidden="true" />
+                      <span>Unggah data kebun</span>
+                    </Link>
+                  ) : isRunning ? (
+                    <button
+                      type="button"
+                      className="btn btn-primary tabular"
+                      disabled
+                    >
+                      {data.latest_run?.state === 'RUNNING'
+                        ? `${data.latest_run.done} dari ${data.latest_run.total} kebun`
+                        : 'Menjalankan cek…'}
+                    </button>
+                  ) : isDoneAllChecked ? (
+                    <>
+                      <button
+                        type="button"
+                        className="btn"
+                        onClick={handleRunCheck}
+                      >
+                        Cek ulang
+                      </button>
+                      <button
+                        type="button"
+                        className="btn btn-primary"
+                        onClick={() => setExportOpen(true)}
+                      >
+                        Ekspor paket bukti
+                      </button>
+                    </>
+                  ) : (
+                    <>
+                      {canExport && (
+                        <button
+                          type="button"
+                          className="btn"
+                          onClick={() => setExportOpen(true)}
+                        >
+                          Ekspor paket bukti
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        className="btn btn-primary"
+                        onClick={handleRunCheck}
+                      >
+                        Jalankan cek
+                      </button>
+                    </>
                   )}
                 </div>
               </div>
-              <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
-                <Link className="btn" href={`/lots/${id}/input`}>
-                  Unggah CSV/GeoJSON
-                </Link>
-                <Link className="btn" href={`/lots/${id}/map`}>
-                  Peta Lampu
-                </Link>
-                <button
-                  type="button"
-                  className="btn btn-primary"
-                  disabled={checking || data.latest_run?.state === 'RUNNING' || data.counts.total === 0}
-                  onClick={handleRunCheck}
-                >
-                  {data.latest_run?.state === 'RUNNING'
-                    ? `Memeriksa (${data.latest_run.done}/${data.latest_run.total})…`
-                    : 'Jalankan Cek'}
-                </button>
-                <button
-                  type="button"
-                  className="btn"
-                  disabled={!data.latest_run || data.latest_run.state !== 'DONE'}
-                  onClick={() => {
-                    setExportResult(null);
-                    setExportError(null);
-                    setExportOpen(true);
-                  }}
-                >
-                  Ekspor Paket Bukti
-                </button>
-              </div>
-            </section>
 
-            <section style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: '0.75rem' }}>
-              {[
-                { key: 'ALL', label: 'Total Kebun', val: data.counts.total },
-                { key: 'GREEN', label: 'Hijau (Aman)', val: data.counts.green },
-                { key: 'YELLOW', label: 'Kuning (Perbaiki/Cek)', val: data.counts.yellow },
-                { key: 'RED', label: 'Merah (Wajib Lapangan)', val: data.counts.red },
-                { key: 'PENDING', label: 'Belum Dicek', val: data.counts.pending },
-              ].map((c) => (
-                <button
-                  key={c.key}
-                  type="button"
-                  onClick={() => setFilterLight(c.key)}
-                  className="card"
-                  style={{
-                    textAlign: 'left',
-                    cursor: 'pointer',
-                    borderColor: filterLight === c.key ? '#0f766e' : '#cbd5e1',
-                  }}
-                >
-                  <div style={{ fontSize: 13, color: '#475569' }}>{c.label}</div>
-                  <div style={{ fontSize: 24, fontWeight: 800 }}>{c.val}</div>
-                </button>
-              ))}
-            </section>
+              <AiModeBadge
+                mode={data.latest_run?.mode}
+                modelVersion={data.latest_run?.model_version}
+              />
 
-            <section className="card">
-              {visiblePlots.length === 0 ? (
-                <div style={{ color: '#475569' }}>
-                  Belum ada kebun pada filter ini. Unggah CSV atau catat di Mode Lapangan.
+              {(checkError || loadError || data.latest_run?.state === 'FAILED') && (
+                <div className={styles.bannerArea}>
+                  {checkError && (
+                    <div className="notice notice-error" role="alert">
+                      <span>{checkError}</span>
+                      <button
+                        type="button"
+                        className={styles.dismissBtn}
+                        onClick={() => setCheckError(null)}
+                      >
+                        Tutup
+                      </button>
+                    </div>
+                  )}
+                  {loadError && (
+                    <div className="notice notice-error" role="alert">
+                      <span>{loadError}</span>
+                      <button
+                        type="button"
+                        className={styles.dismissBtn}
+                        onClick={() => void loadLot()}
+                      >
+                        Muat ulang
+                      </button>
+                    </div>
+                  )}
+                  {data.latest_run?.state === 'FAILED' && (
+                    <div className="notice notice-error" role="alert">
+                      <span>
+                        <strong>Pemeriksaan terakhir gagal.</strong>{' '}
+                        {data.latest_run.error_message ?? 'Jalankan cek ulang.'}
+                      </span>
+                    </div>
+                  )}
                 </div>
-              ) : (
-                <div style={{ overflowX: 'auto' }}>
-                  <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 14 }}>
-                    <thead>
-                      <tr style={{ textAlign: 'left', borderBottom: '1px solid #cbd5e1' }}>
-                        <th style={{ padding: 8 }}>Kode Kebun</th>
-                        <th style={{ padding: 8 }}>Petani</th>
-                        <th style={{ padding: 8 }}>Desa</th>
-                        <th style={{ padding: 8 }}>Mode / Luas</th>
-                        <th style={{ padding: 8 }}>Status</th>
-                        <th style={{ padding: 8 }}>Alasan &amp; Saran</th>
-                        <th style={{ padding: 8 }}>Aksi</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {visiblePlots.map((p) => (
-                        <tr key={p.id} style={{ borderBottom: '1px solid #e2e8f0' }}>
-                          <td style={{ padding: 8, fontWeight: 600 }}>{p.plot_code}</td>
-                          <td style={{ padding: 8 }}>{p.farmer}</td>
-                          <td style={{ padding: 8 }}>{p.village ?? '-'}</td>
-                          <td style={{ padding: 8 }}>
-                            {p.input_mode} · {p.area_ha ?? '-'} ha
-                          </td>
-                          <td style={{ padding: 8 }}>
-                            <TrafficLightChip light={p.light} />
-                          </td>
-                          <td style={{ padding: 8, maxWidth: 320 }}>
-                            {p.reason_code ? (
-                              <>
-                                <div style={{ fontWeight: 600, fontSize: 12 }}>{p.reason_code}</div>
-                                <div style={{ fontSize: 13 }}>{p.reason_message}</div>
-                              </>
-                            ) : (
-                              'Menunggu pemeriksaan'
-                            )}
-                          </td>
-                          <td style={{ padding: 8 }}>
+              )}
+
+              <StatusSummaryBar
+                counts={data.counts}
+                value={filterLight}
+                onChange={setFilterLight}
+              />
+            </section>
+
+            {isEmptyLot ? (
+              <section className={styles.emptyList} aria-label="Lot kosong">
+                <p className={styles.emptyListText}>
+                  Lot ini belum memiliki data kebun. Unggah berkas CSV/GeoJSON atau catat kebun
+                  dari Mode lapangan.
+                </p>
+                <Link className="btn btn-primary" href={`/lots/${id}/input`}>
+                  Unggah data kebun
+                </Link>
+              </section>
+            ) : (
+              <div className={styles.workbench}>
+                <section className={styles.listPane} aria-label="Daftar kebun">
+                  <div className={styles.searchBar}>
+                    <label htmlFor="cari-kebun" className="sr-only">
+                      Cari kode kebun atau nama petani
+                    </label>
+                    <div className={styles.searchInputWrap}>
+                      <Search size={16} className={styles.searchIcon} aria-hidden="true" />
+                      <input
+                        id="cari-kebun"
+                        type="search"
+                        className={`input ${styles.searchInput}`}
+                        value={searchQuery}
+                        onChange={(e) => setSearchQuery(e.target.value)}
+                        placeholder="Cari kode atau petani"
+                      />
+                      {searchQuery && (
+                        <button
+                          type="button"
+                          className={styles.clearSearchBtn}
+                          aria-label="Hapus pencarian"
+                          onClick={() => setSearchQuery('')}
+                        >
+                          <X size={16} aria-hidden="true" />
+                        </button>
+                      )}
+                    </div>
+                    <div className={styles.listCount}>
+                      Menampilkan {visiblePlots.length} dari {data.counts.total} kebun
+                    </div>
+                  </div>
+
+                  {visiblePlots.length === 0 ? (
+                    <div className={styles.emptyList}>
+                      <p className={styles.emptyListText}>
+                        Tidak ada kebun yang cocok dengan pencarian atau filter ini.
+                      </p>
+                      <button
+                        type="button"
+                        className="btn"
+                        onClick={() => {
+                          setFilterLight('ALL');
+                          setSearchQuery('');
+                        }}
+                      >
+                        Tampilkan semua kebun
+                      </button>
+                    </div>
+                  ) : (
+                    <ul className={styles.plotList}>
+                      {visiblePlots.map((p) => {
+                        const isSelected = p.id === selectedPlotId;
+                        const shortTitle =
+                          p.light === null ? 'Belum dicek' : getReasonTitle(p.reason_code);
+
+                        return (
+                          <li key={p.id} className={styles.plotItem}>
                             <button
                               type="button"
-                              className="btn"
-                              onClick={() => void openDetail(p.id)}
+                              className={
+                                isSelected
+                                  ? `${styles.plotBtn} ${styles.plotBtnSelected}`
+                                  : styles.plotBtn
+                              }
+                              aria-current={isSelected ? 'true' : undefined}
+                              onClick={(e) => selectPlot(p.id, true, e.currentTarget)}
                             >
-                              Detail
+                              <div className={styles.plotRowTop}>
+                                <span className={styles.plotCode}>{p.plot_code}</span>
+                                <TrafficLightChip light={p.light} />
+                              </div>
+                              <span className={styles.plotReason}>{shortTitle}</span>
+                              <span className={styles.plotFarmer}>{p.farmer}</span>
                             </button>
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              )}
-            </section>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  )}
+                </section>
+
+                <section
+                  aria-label="Detail kebun terpilih"
+                  role={mobileDetailOpen && !isDesktop ? 'dialog' : undefined}
+                  aria-modal={mobileDetailOpen && !isDesktop ? true : undefined}
+                  className={
+                    mobileDetailOpen
+                      ? `${styles.detailPane} ${styles.detailPaneMobileOpen}`
+                      : styles.detailPane
+                  }
+                >
+                  <div className={styles.mobileDetailTop}>
+                    <button
+                      ref={mobileBackBtnRef}
+                      type="button"
+                      className="btn"
+                      onClick={closeMobileDetail}
+                    >
+                      <ArrowLeft size={16} aria-hidden="true" />
+                      <span>Kembali ke daftar</span>
+                    </button>
+                  </div>
+
+                  {detailLoading ? (
+                    <div className={styles.detailInner} role="status">
+                      <div className={styles.detailHead}>
+                        {selectedSummary && (
+                          <h2 className={styles.detailCode}>{selectedSummary.plot_code}</h2>
+                        )}
+                        <p className={styles.lotMeta}>Memuat detail kebun…</p>
+                      </div>
+                    </div>
+                  ) : detailError ? (
+                    <div className={styles.detailInner}>
+                      {selectedSummary && (
+                        <div className={styles.detailHead}>
+                          <h2 className={styles.detailCode}>{selectedSummary.plot_code}</h2>
+                        </div>
+                      )}
+                      <div className={styles.detailBody}>
+                      <div className="notice notice-error" role="alert">
+                        <span>{detailError}</span>
+                      </div>
+                      {selectedPlotId && (
+                        <div>
+                          <button
+                            type="button"
+                            className="btn btn-primary"
+                            onClick={() => void fetchDetail(selectedPlotId)}
+                          >
+                            Coba lagi
+                          </button>
+                        </div>
+                      )}
+                      </div>
+                    </div>
+                  ) : detail ? (
+                    <div className={styles.detailInner}>
+                      {/* 1. Status dan judul alasan */}
+                      <header className={styles.detailHead}>
+                        <div className={styles.detailCodeRow}>
+                          <h2 className={styles.detailCode}>{detail.plot.plot_code}</h2>
+                          <TrafficLightChip light={detail.check?.light ?? null} />
+                        </div>
+                        <p className={styles.detailReasonTitle}>
+                          {detail.check?.light
+                            ? getReasonTitle(detail.check.reason_code)
+                            : 'Belum diperiksa'}
+                        </p>
+                      </header>
+
+                      {/* 2. Tindakan yang harus dilakukan */}
+                      <section className={`${styles.detailSection} ${styles.actionSection}`} aria-label="Tindakan yang harus dilakukan">
+                        <h3 className={styles.sectionHeading}>Yang harus dilakukan</h3>
+                        <p className={styles.actionBody}>
+                          {detail.check?.reason_message ??
+                            'Kebun ini belum diperiksa. Jalankan cek pada lot untuk melihat hasil pemeriksaan satelit.'}
+                        </p>
+                      </section>
+
+                      {/* 3. Pasangan citra 2020 dan 2025 */}
+                      <section className={styles.imagerySection} aria-label="Perbandingan citra satelit">
+                        <div className={styles.imageryHeader}>
+                          <h3 className={styles.sectionHeading}>
+                            Citra satelit{' '}
+                            {detail.years
+                              ? `${detail.years.baseline} dan ${detail.years.current}`
+                              : 'Sentinel-2'}
+                          </h3>
+                          {detail.thumb_base_url && detail.thumb_cur_url && (
+                            <p className={styles.imagerySub}>Garis oranye menandai lokasi kebun.</p>
+                          )}
+                        </div>
+
+                        {detail.thumb_base_url && detail.thumb_cur_url ? (
+                          <div className={styles.imageryPair}>
+                            <SatelliteThumb
+                              key={`${detail.plot.id}-${detail.thumb_base_url}`}
+                              url={detail.thumb_base_url}
+                              label={String(detail.years?.baseline ?? 'Tahun acuan')}
+                              bbox={detail.thumb_bbox}
+                              geometry={detail.plot.geometry}
+                            />
+                            <SatelliteThumb
+                              key={`${detail.plot.id}-${detail.thumb_cur_url}`}
+                              url={detail.thumb_cur_url}
+                              label={String(detail.years?.current ?? 'Terbaru')}
+                              bbox={detail.thumb_bbox}
+                              geometry={detail.plot.geometry}
+                            />
+                          </div>
+                        ) : (
+                          <div className={styles.imageryUnavailable}>
+                            Citra satelit belum tersedia untuk kebun ini (data simulasi, kebun
+                            belum diperiksa, atau gagal sanitasi sebelum pengecekan satelit).
+                          </div>
+                        )}
+
+                        <GoogleEarthButtons
+                          geometry={detail.plot.geometry}
+                          baselineYear={detail.years?.baseline ?? data.latest_run?.years.baseline ?? 2020}
+                        />
+                      </section>
+
+                      {/* 4. Temuan data (sanitasi) */}
+                      {detail.issues.length > 0 && (
+                        <section className={styles.detailSection} aria-label="Temuan data">
+                          <h3 className={styles.sectionHeading}>Temuan data</h3>
+                          <ul className={styles.issueList}>
+                            {detail.issues.map((issue, idx) => (
+                              <li key={`${issue.code}-${idx}`} className={styles.issueItem}>
+                                <div className={styles.issueTop}>
+                                  <span className={styles.issueTitle}>
+                                    {getReasonTitle(issue.code)}
+                                  </span>
+                                  <span className={styles.issueSeverity}>
+                                    {formatSeverity(issue.severity)}
+                                  </span>
+                                </div>
+                                <p className={styles.issueMessage}>{issue.message}</p>
+                                {issue.detail_text && (
+                                  <p className={styles.issueDetail}>{issue.detail_text}</p>
+                                )}
+                              </li>
+                            ))}
+                          </ul>
+                        </section>
+                      )}
+
+                      {/* 5. Data kebun */}
+                      <section className={`${styles.detailSection} ${styles.dataSection}`} aria-label="Data kebun">
+                        <h3 className={styles.sectionHeading}>Data kebun</h3>
+                        <dl className={`${styles.metaGrid} notebook`}>
+                          <div className={styles.metaRow}>
+                            <dt className={styles.metaTerm}>Petani</dt>
+                            <dd className={styles.metaVal}>{detail.plot.farmer_name}</dd>
+                          </div>
+                          <div className={styles.metaRow}>
+                            <dt className={styles.metaTerm}>Desa</dt>
+                            <dd className={styles.metaVal}>{detail.plot.village ?? '-'}</dd>
+                          </div>
+                          <div className={styles.metaRow}>
+                            <dt className={styles.metaTerm}>Bentuk lokasi</dt>
+                            <dd className={styles.metaVal}>
+                              {formatInputMode(detail.plot.input_mode)}
+                            </dd>
+                          </div>
+                          <div className={styles.metaRow}>
+                            <dt className={styles.metaTerm}>Sumber data</dt>
+                            <dd className={styles.metaVal}>
+                              {formatPlotSource(detail.plot.source)}
+                            </dd>
+                          </div>
+                          <div className={styles.metaRow}>
+                            <dt className={styles.metaTerm}>Luas deklarasi</dt>
+                            <dd className={styles.metaVal}>
+                              {formatAreaHa(detail.plot.declared_area_ha)}
+                            </dd>
+                          </div>
+                          {detail.plot.computed_area_ha !== null && (
+                            <div className={styles.metaRow}>
+                              <dt className={styles.metaTerm}>Luas hitung batas</dt>
+                              <dd className={styles.metaVal}>
+                                {formatAreaHa(detail.plot.computed_area_ha)}
+                              </dd>
+                            </div>
+                          )}
+                          {detail.plot.gps_accuracy_m !== null && (
+                            <div className={styles.metaRow}>
+                              <dt className={styles.metaTerm}>Akurasi GPS</dt>
+                              <dd className={styles.metaVal}>
+                                {formatMeters(detail.plot.gps_accuracy_m)}
+                              </dd>
+                            </div>
+                          )}
+                        </dl>
+                      </section>
+
+                      {/* 6. Rincian teknis (tertutup secara bawaan) */}
+                      <details className={styles.techDetails}>
+                        <summary className={styles.techSummary}>
+                          <ChevronRight size={18} className={styles.techChevron} aria-hidden="true" />
+                          <span>Rincian teknis</span>
+                        </summary>
+                        <div className={styles.techBody}>
+                          {detail.check?.confidence !== null &&
+                            detail.check?.confidence !== undefined && (
+                              <p className={styles.confidenceNote}>
+                                <strong>{formatConfidenceLabel(detail.check.confidence)}</strong>.
+                                Angka ini bukan kepastian kondisi di lapangan dan tetap memerlukan
+                                pemeriksaan fisik bila diminta.
+                              </p>
+                            )}
+                          <dl className={styles.techGrid}>
+                            <div>
+                              <dt className={styles.techTerm}>Kode alasan</dt>
+                              <dd className={styles.techVal}>
+                                {detail.check?.reason_code ?? '-'}
+                              </dd>
+                            </div>
+                            <div>
+                              <dt className={styles.techTerm}>Kelas AI</dt>
+                              <dd className={styles.techVal}>
+                                {detail.check?.class_pred
+                                  ? `${formatClassPred(detail.check.class_pred)} (${detail.check.class_pred})`
+                                  : '-'}
+                              </dd>
+                            </div>
+                            <div>
+                              <dt className={styles.techTerm}>Cosine</dt>
+                              <dd className={styles.techVal}>
+                                {formatDecimal3(detail.check?.cos_sim ?? null)}
+                              </dd>
+                            </div>
+                            <div>
+                              <dt className={styles.techTerm}>Euclidean</dt>
+                              <dd className={styles.techVal}>
+                                {formatDecimal3(detail.check?.euclid_dist ?? null)}
+                              </dd>
+                            </div>
+                            <div>
+                              <dt className={styles.techTerm}>FDP kopi (acuan / terbaru)</dt>
+                              <dd className={styles.techVal}>
+                                {formatDecimal3(detail.check?.coffee_p_base ?? null)} /{' '}
+                                {formatDecimal3(detail.check?.coffee_p_cur ?? null)}
+                              </dd>
+                            </div>
+                            <div>
+                              <dt className={styles.techTerm}>Versi model</dt>
+                              <dd className={styles.techVal}>
+                                {detail.check?.model_version ?? '-'}
+                              </dd>
+                            </div>
+                            <div>
+                              <dt className={styles.techTerm}>Sumber data</dt>
+                              <dd className={styles.techVal}>
+                                {formatDataSource(detail.check?.data_source ?? null)}
+                              </dd>
+                            </div>
+                          </dl>
+                        </div>
+                      </details>
+                    </div>
+                  ) : (
+                    <div className={styles.detailPlaceholder}>
+                      Pilih salah satu kebun di sebelah kiri untuk melihat citra satelit dan
+                      tindakan yang diperlukan.
+                    </div>
+                  )}
+                </section>
+              </div>
+            )}
+
+            <ExportDialog
+              open={exportOpen}
+              onClose={() => setExportOpen(false)}
+              lotId={id}
+              lotCode={data.lot.lot_code}
+              runId={data.latest_run?.id ?? null}
+              plots={data.plots}
+            />
           </>
         ) : null}
-
-        {/* Drawer Panel Detail Kebun */}
-        {(detailLoading || detail) && (
-          <div
-            style={{
-              position: 'fixed',
-              inset: 0,
-              background: 'rgba(15, 23, 42, 0.45)',
-              display: 'flex',
-              justifyContent: 'flex-end',
-              zIndex: 50,
-            }}
-          >
-            <div
-              style={{
-                width: '100%',
-                maxWidth: 480,
-                background: '#ffffff',
-                height: '100%',
-                overflowY: 'auto',
-                padding: '1.25rem',
-                display: 'grid',
-                gap: '0.85rem',
-                alignContent: 'start',
-              }}
-            >
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <h2 style={{ margin: 0, fontSize: 18 }}>
-                  {detailLoading ? 'Memuat detail…' : `Detail ${detail?.plot.plot_code}`}
-                </h2>
-                <button type="button" className="btn" onClick={() => setDetail(null)}>
-                  Tutup
-                </button>
-              </div>
-
-              {detail && (
-                <>
-                  <div style={{ fontSize: 14 }}>
-                    <div>Petani: <strong>{detail.plot.farmer_name}</strong> ({detail.plot.village ?? '-'})</div>
-                    <div>
-                      Mode: {detail.plot.input_mode} ({detail.plot.source}) · Luas deklarasi:{' '}
-                      {detail.plot.declared_area_ha ?? '-'} ha
-                      {detail.plot.computed_area_ha !== null && ` · Luas hitung: ${detail.plot.computed_area_ha} ha`}
-                    </div>
-                  </div>
-
-                  {detail.check && (
-                    <div className="card">
-                      <TrafficLightChip light={detail.check.light} />
-                      <div style={{ fontWeight: 700, marginTop: 8 }}>{detail.check.reason_code}</div>
-                      <p style={{ margin: '4px 0 0', fontSize: 14 }}>{detail.check.reason_message}</p>
-                    </div>
-                  )}
-
-                  {detail.issues.length > 0 && (
-                    <div className="card" style={{ background: '#fffbeb' }}>
-                      <div style={{ fontWeight: 700, marginBottom: 4 }}>Temuan Sanitasi</div>
-                      <ul style={{ margin: 0, paddingLeft: 18, fontSize: 13 }}>
-                        {detail.issues.map((i, idx) => (
-                          <li key={idx}>
-                            [{i.severity}] {i.code}: {i.message}
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
-                  )}
-
-                  <div className="card">
-                    <div style={{ fontWeight: 700, marginBottom: 6 }}>Visual Sentinel-2 (2020 vs Saat Ini)</div>
-                    {detail.thumb_base_url && detail.thumb_cur_url ? (
-                      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
-                        <div>
-                          <div style={{ fontSize: 12, fontWeight: 600 }}>2020</div>
-                          <img src={detail.thumb_base_url} alt="Visual 2020" style={{ width: '100%', borderRadius: 6 }} />
-                        </div>
-                        <div>
-                          <div style={{ fontSize: 12, fontWeight: 600 }}>Saat Ini</div>
-                          <img src={detail.thumb_cur_url} alt="Visual saat ini" style={{ width: '100%', borderRadius: 6 }} />
-                        </div>
-                      </div>
-                    ) : (
-                      <div style={{ fontSize: 13, color: '#475569' }}>
-                        Gambar belum tersedia (mode simulasi atau cache visual belum diisi).
-                      </div>
-                    )}
-                  </div>
-
-                  {detail.check?.class_pred && (
-                    <div className="card" style={{ fontSize: 13 }}>
-                      <div style={{ fontWeight: 700, marginBottom: 4 }}>Rincian AI</div>
-                      <div>Kelas: {detail.check.class_pred} (Keyakinan: {detail.check.confidence})</div>
-                      <div>Cosine: {detail.check.cos_sim} · Euclidean: {detail.check.euclid_dist}</div>
-                      <div>FDP Kopi (Base / Cur): {detail.check.coffee_p_base ?? '-'} / {detail.check.coffee_p_cur ?? '-'}</div>
-                      <div>Model: {detail.check.model_version} · Sumber: {detail.check.data_source}</div>
-                    </div>
-                  )}
-                </>
-              )}
-            </div>
-          </div>
-        )}
-
-        {/* Modal Ekspor Paket Bukti */}
-        {exportOpen && (
-          <div
-            style={{
-              position: 'fixed',
-              inset: 0,
-              background: 'rgba(15, 23, 42, 0.45)',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              padding: '1rem',
-              zIndex: 50,
-            }}
-          >
-            <div className="card" style={{ width: '100%', maxWidth: 480, display: 'grid', gap: '0.75rem' }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <h2 style={{ margin: 0, fontSize: 18 }}>Ekspor Paket Bukti</h2>
-                <button type="button" className="btn" onClick={() => setExportOpen(false)}>
-                  Tutup
-                </button>
-              </div>
-              <label style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                <input
-                  type="checkbox"
-                  checked={includeYellow}
-                  onChange={(e) => setIncludeYellow(e.target.checked)}
-                />
-                <span>Sertakan kebun Kuning (ditandai tidak siap ekspor)</span>
-              </label>
-              <label style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                <input
-                  type="checkbox"
-                  checked={includeName}
-                  onChange={(e) => setIncludeName(e.target.checked)}
-                />
-                <span>Sertakan nama petani (hanya jika izin_nama = YA)</span>
-              </label>
-              {exportError && (
-                <div style={{ background: '#fee2e2', color: '#991b1b', padding: 10, borderRadius: 6, fontSize: 13 }}>
-                  {exportError}
-                </div>
-              )}
-              <button type="button" className="btn btn-primary" onClick={handleExport}>
-                Buat Paket Bukti (GeoJSON + PDF)
-              </button>
-              {exportResult && (
-                <div style={{ background: '#dcfce7', padding: 12, borderRadius: 8, fontSize: 13, display: 'grid', gap: 6 }}>
-                  <div>
-                    Berhasil! {exportResult.plots_included} kebun masuk paket
-                    {exportResult.is_simulation ? ' (MODE SIMULASI).' : '.'}
-                  </div>
-                  <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-                    <a className="btn" href={exportResult.geojson_url}>Unduh GeoJSON</a>
-                    <a className="btn" href={exportResult.pdf_url}>Unduh PDF</a>
-                  </div>
-                  <div style={{ wordBreak: 'break-all', fontSize: 11 }}>
-                    SHA-256 GeoJSON: {exportResult.sha256.geojson}
-                  </div>
-                </div>
-              )}
-            </div>
-          </div>
-        )}
       </main>
     </>
+  );
+}
+
+export default function LotDashboardPage({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}) {
+  const { id } = use(params);
+  return (
+    <Suspense
+      fallback={
+        <>
+          <AppNav />
+          <main id="konten-utama" className="page">
+            <div className={styles.stateBox} role="status">
+              <p className={styles.lotMeta}>Memuat data lot…</p>
+            </div>
+          </main>
+        </>
+      }
+    >
+      <LotDashboardContent id={id} />
+    </Suspense>
   );
 }

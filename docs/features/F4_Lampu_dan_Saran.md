@@ -25,6 +25,7 @@ sequenceDiagram
 ## Layar dan state UI
 - **Empty:** "Menunggu pemeriksaan".
 - **Error / Fail-safe:** Jika `COS_CHANGE_MIN` kosong, `KOPI_BERPELINDUNG` menjadi Kuning `THRESHOLD_UNCALIBRATED` (tidak ada Hijau).
+- **Run gagal:** Banner dengan kalimat Bahasa Indonesia untuk `YEARS_MISMATCH`, `SERVER_RESTARTED`, dan `INTERNAL_RUN_ERROR`.
 - **Success:** Chip warna + ikon + teks (NFR-12) terurut Merah → Kuning → Hijau.
 
 ## API dan data
@@ -47,7 +48,8 @@ Feature: Fail-safe Ambang & Saran
 - Kalibrasi `COS_CHANGE_MIN` dari `EXP-007` dan isi di `web/.env` (`TODO(JG-DEC-001)`, P0).
 
 ## Pengujian
-- `TC-18` s.d. `TC-20`, `web/tests/decision.test.ts`.
+- `TC-18` s.d. `TC-20`, `TC-28`, `web/tests/decision.test.ts`.
+- Hasil: [F4_HASIL.md](../hasil/F4_HASIL.md).
 
 ## Risiko dan batasan
 - Aturan 5 (`< CONFIDENCE_MIN`) dievaluasi sebelum aturan 6 (`LAHAN_BARU_DIBUKA`), sehingga pembukaan lahan berkeyakinan rendah menjadi Kuning (tetap tidak Hijau).

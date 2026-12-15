@@ -1,33 +1,43 @@
 'use client';
 
+import { Fragment } from 'react';
+import { Info } from 'lucide-react';
+import { isPrereleaseModel } from '@/lib/ai/prerelease';
+import styles from './AiModeBadge.module.css';
+
 /**
  * K-06: Label mode dibedakan tegas:
  * - cache -> "MODE DEMO — DATA TERSIMPAN"
  * - mock  -> "MODE SIMULASI — DATA CONTOH"
+ * ADR-021: model pra-rilis selalu ditandai, pada mode live maupun cache.
  */
-export function AiModeBadge({ mode }: { mode: string | null | undefined }) {
-  if (!mode || mode === 'live') return null;
+export function AiModeBadge({
+  mode,
+  modelVersion,
+}: {
+  mode: string | null | undefined;
+  modelVersion?: string | null;
+}) {
+  const labels: string[] = [];
+  if (mode === 'mock') labels.push('MODE SIMULASI — DATA CONTOH');
+  if (mode === 'cache') labels.push('MODE DEMO — DATA TERSIMPAN');
+  if (isPrereleaseModel(modelVersion)) {
+    labels.push('MODEL PRA-RILIS — BELUM DIVERIFIKASI DI LAPANGAN');
+  }
 
-  const isMock = mode.toLowerCase() === 'mock';
-  const label = isMock
-    ? 'MODE SIMULASI — DATA CONTOH'
-    : 'MODE DEMO — DATA TERSIMPAN';
+  if (labels.length === 0) return null;
 
   return (
-    <span
-      style={{
-        display: 'inline-flex',
-        alignItems: 'center',
-        padding: '4px 10px',
-        borderRadius: 6,
-        background: isMock ? '#fef2f2' : '#fffbeb',
-        border: `1px solid ${isMock ? '#fca5a5' : '#fcd34d'}`,
-        color: isMock ? '#991b1b' : '#92400e',
-        fontWeight: 700,
-        fontSize: 12,
-      }}
-    >
-      {label}
-    </span>
+    <div className={styles.strip} role="note" aria-label="Penanda mode dan status model">
+      <Info size={16} className={styles.icon} aria-hidden="true" />
+      <div className={styles.list}>
+        {labels.map((label, idx) => (
+          <Fragment key={label}>
+            {idx > 0 && <span className={styles.divider} aria-hidden="true" />}
+            <span className={styles.item}>{label}</span>
+          </Fragment>
+        ))}
+      </div>
+    </div>
   );
 }
