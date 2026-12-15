@@ -48,7 +48,7 @@ Respons bawaan mode mock: `"status": "ok"`, `"model": "missing"`, `"mode_default
   ```powershell
   cd web
   Copy-Item .env.example .env
-  npm install
+  npm ci
   npm run db:migrate
   npm run db:seed
   npm run dev
@@ -57,7 +57,7 @@ Respons bawaan mode mock: `"status": "ok"`, `"model": "missing"`, `"mode_default
   ```bash
   cd web
   cp .env.example .env
-  npm install
+  npm ci
   npm run db:migrate
   npm run db:seed
   npm run dev
@@ -78,6 +78,7 @@ npm run lint
 npm run typecheck
 npm test
 npm run smoke:e2e
+npm run uji:penerimaan
 
 # Di ai-service/ (dengan venv aktif)
 pytest

@@ -27,15 +27,15 @@ npm test
 ```
 
 ## Test case terkait
-`TC-08`..`TC-13`, `TC-18`..`TC-23`.
+`TC-08`..`TC-13`, `TC-18`..`TC-23`, `TC-30`, `TC-31`.
 
 ## Status implementasi
 | Bagian | Status |
 | --- | --- |
-| 4 file tes (17 test cases) | Selesai (100% lulus) |
+| 8 file tes (48 tes) | Selesai (100% lulus) |
 
 ## Langkah lanjutan
 1. Tambah uji regresi jika aturan sanitizer baru ditambahkan saat pilot.
 
 ## Keputusan terkait
-[ADR-014](../docs/decisions/ADR-014_keputusan_tunggal_dan_rules.md), [ADR-016](../docs/decisions/ADR-016_deteksi_latlon_swapped.md).
+[ADR-014](../../docs/decisions/ADR-014_keputusan_tunggal_dan_rules.md), [ADR-016](../../docs/decisions/ADR-016_deteksi_latlon_swapped.md).

@@ -35,10 +35,10 @@ npm run smoke:e2e
 ## Status implementasi
 | Bagian | Status |
 | --- | --- |
-| `migrate.ts`, `seed.ts`, `gen-mock-fixtures.ts`, `smoke-e2e.ts`, `warmup.ts` | Selesai |
+| `migrate.ts`, `seed.ts`, `gen-mock-fixtures.ts`, `smoke-e2e.ts`, `uji-penerimaan.ts`, `e2e-helpers.ts`, `warmup.ts` | Selesai |
 
 ## Langkah lanjutan
 1. Jalankan `npm run warmup` saat GEE & model final aktif (`TODO(JG-AI-005)`).
 
 ## Keputusan terkait
-[ADR-013](../docs/decisions/ADR-013_geom_hash_dan_mock_ganda.md).
+[ADR-013](../../docs/decisions/ADR-013_geom_hash_dan_mock_ganda.md).

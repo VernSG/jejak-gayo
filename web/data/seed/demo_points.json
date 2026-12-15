@@ -1,0 +1,149 @@
+{
+ "_catatan": "Titik dipilih ACAK (seed 2026) dari blok uji peta Zenodo 20509111 (CC BY 4.0), satu titik per blok (kecuali titik ke-9), sebelum hasil model dilihat. Hanya titik di Aceh Tengah dan Bener Meriah menurut OpenStreetMap (bukan batas resmi, lihat JG-GEO-001). BUKAN kebun petani.",
+ "points": [
+  {
+   "sample": "PT1071",
+   "map_class": "KOPI_BERPELINDUNG",
+   "lat": 4.766311,
+   "lon": 97.029235
+  },
+  {
+   "sample": "PT0676",
+   "map_class": "KOPI_BERPELINDUNG",
+   "lat": 4.697366,
+   "lon": 96.516387
+  },
+  {
+   "sample": "PT0861",
+   "map_class": "KOPI_BERPELINDUNG",
+   "lat": 4.778747,
+   "lon": 96.712309
+  },
+  {
+   "sample": "PT0952",
+   "map_class": "KOPI_BERPELINDUNG",
+   "lat": 4.692228,
+   "lon": 96.902303
+  },
+  {
+   "sample": "PT0551",
+   "map_class": "KOPI_BERPELINDUNG",
+   "lat": 4.406639,
+   "lon": 96.847865
+  },
+  {
+   "sample": "PT1039",
+   "map_class": "KOPI_BERPELINDUNG",
+   "lat": 4.732515,
+   "lon": 96.878857
+  },
+  {
+   "sample": "PT1089",
+   "map_class": "KOPI_BERPELINDUNG",
+   "lat": 4.745493,
+   "lon": 96.949734
+  },
+  {
+   "sample": "PT0804",
+   "map_class": "KOPI_BERPELINDUNG",
+   "lat": 4.376343,
+   "lon": 96.856219
+  },
+  {
+   "sample": "PT0916",
+   "map_class": "KOPI_BERPELINDUNG",
+   "lat": 4.390138,
+   "lon": 96.780222
+  },
+  {
+   "sample": "PT1066",
+   "map_class": "KOPI_BERPELINDUNG",
+   "lat": 4.387163,
+   "lon": 96.783995
+  },
+  {
+   "sample": "PT0611",
+   "map_class": "KOPI_BERPELINDUNG",
+   "lat": 4.724133,
+   "lon": 96.926018
+  },
+  {
+   "sample": "PT0818",
+   "map_class": "KOPI_BERPELINDUNG",
+   "lat": 4.616515,
+   "lon": 96.804476
+  },
+  {
+   "sample": "PT0750",
+   "map_class": "KOPI_BERPELINDUNG",
+   "lat": 4.785777,
+   "lon": 97.067233
+  },
+  {
+   "sample": "PT1521",
+   "map_class": "LAHAN_BARU_DIBUKA",
+   "lat": 4.756848,
+   "lon": 97.107658
+  },
+  {
+   "sample": "PT1606",
+   "map_class": "LAHAN_BARU_DIBUKA",
+   "lat": 4.845251,
+   "lon": 97.123827
+  },
+  {
+   "sample": "PT1198",
+   "map_class": "LAHAN_BARU_DIBUKA",
+   "lat": 4.514019,
+   "lon": 96.847326
+  },
+  {
+   "sample": "PT1257",
+   "map_class": "LAHAN_BARU_DIBUKA",
+   "lat": 4.379048,
+   "lon": 96.873467
+  },
+  {
+   "sample": "PT0443",
+   "map_class": "HUTAN_ALAMI",
+   "lat": 4.529976,
+   "lon": 97.025192
+  },
+  {
+   "sample": "PT1918",
+   "map_class": "NON_VEGETASI",
+   "lat": 4.749548,
+   "lon": 96.933025
+  }
+ ],
+ "walk_polygon": [
+  [
+   96.903453,
+   4.691345
+  ],
+  [
+   96.905312,
+   4.691255
+  ],
+  [
+   96.905519,
+   4.692336
+  ],
+  [
+   96.905249,
+   4.693166
+  ],
+  [
+   96.90383,
+   4.693238
+  ],
+  [
+   96.903372,
+   4.692408
+  ],
+  [
+   96.903453,
+   4.691345
+  ]
+ ]
+}

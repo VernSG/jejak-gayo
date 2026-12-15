@@ -1,4 +1,6 @@
 import crypto from 'node:crypto';
+import fs from 'node:fs';
+import path from 'node:path';
 import { db, closeDb } from '../lib/db/connection';
 import { hashPin } from '../lib/auth/password';
 import {
@@ -90,6 +92,115 @@ function upsertPlot(input: {
   db()
     .prepare('INSERT OR IGNORE INTO lot_plots (lot_id, plot_id) VALUES (?, ?)')
     .run(input.lotId, input.id);
+}
+
+interface DemoPoints {
+  points: Array<{ sample: string; map_class: string; lat: number; lon: number }>;
+  walk_polygon: Array<[number, number]>;
+}
+
+/**
+ * Lot demo 25 kebun. Koordinat nyata dari blok uji peta terbuka (ADR-021), tetapi petani,
+ * desa, dan luasnya SINTETIS. 20 kebun diperiksa AI; 5 kebun memperlihatkan kasus sanitizer.
+ */
+function seedDemoLot(coopId: string) {
+  const demo = JSON.parse(
+    fs.readFileSync(path.join(process.cwd(), 'data/seed/demo_points.json'), 'utf8'),
+  ) as DemoPoints;
+  const lotId = 'lot_demo_citra';
+  db()
+    .prepare(
+      `INSERT INTO lots (id, cooperative_id, lot_code, harvest_season, status)
+       VALUES (?, ?, 'LOT-DEMO-CITRA', '2026/2027', 'DRAFT')
+       ON CONFLICT(cooperative_id, lot_code) DO NOTHING`,
+    )
+    .run(lotId, coopId);
+
+  let n = 0;
+  const add = (input: {
+    source: 'CSV' | 'GEOJSON' | 'GPS' | 'WALK';
+    geometry: SupportedGeometry;
+    areaHa: number;
+    consent?: 'PENDING' | 'GRANTED';
+    gpsAccuracyM?: number;
+  }) => {
+    n += 1;
+    const no = String(n).padStart(2, '0');
+    const farmerId = `frm_demo_${no}`;
+    upsertFarmer({
+      id: farmerId,
+      coopId,
+      memberCode: `SINTETIS-D${no}`,
+      fullName: `Petani Sintetis ${no}`,
+      village: `Desa Contoh ${'ABCDE'[n % 5]}`,
+      consentStatus: input.consent ?? 'GRANTED',
+      nameConsent: n % 2,
+    });
+    upsertPlot({
+      id: `plt_demo_${no}`,
+      lotId,
+      farmerId,
+      plotCode: `DEMO-${no}`,
+      source: input.source,
+      geometry: input.geometry,
+      declaredAreaHa: input.areaHa,
+      gpsAccuracyM: input.gpsAccuracyM,
+    });
+    return `plt_demo_${no}`;
+  };
+  const point = (lon: number, lat: number): SupportedGeometry => ({
+    type: 'Point',
+    coordinates: [lon, lat],
+  });
+  const square = (lon: number, lat: number): SupportedGeometry => ({
+    type: 'Polygon',
+    coordinates: [
+      [[0, 0], [0.001011, 0], [0.001011, 0.001011], [0, 0.001011], [0, 0]].map(
+        ([dx, dy]): [number, number] => [
+          Number((lon + dx).toFixed(6)),
+          Number((lat + dy).toFixed(6)),
+        ],
+      ),
+    ],
+  });
+
+  demo.points.forEach((p, i) =>
+    add({ source: 'CSV', geometry: point(p.lon, p.lat), areaHa: (6 + ((i * 7) % 12)) / 10 }),
+  );
+  add({
+    source: 'WALK',
+    geometry: { type: 'Polygon', coordinates: [demo.walk_polygon] },
+    areaHa: 4.1,
+    gpsAccuracyM: 6,
+  });
+
+  // Lima kasus sanitizer di sekitar titik pertama.
+  const { lon, lat } = demo.points[0];
+  const at = (dx: number, dy: number) => [Number((lon + dx).toFixed(6)), Number((lat + dy).toFixed(6))];
+  const [bigLon, bigLat] = at(0.003111, 0.002113);
+  add({ source: 'GPS', geometry: point(bigLon, bigLat), areaHa: 4.6, gpsAccuracyM: 8 });
+  const [pendLon, pendLat] = at(-0.003113, 0.002117);
+  add({ source: 'CSV', geometry: point(pendLon, pendLat), areaHa: 1.1, consent: 'PENDING' });
+  const [ovlLon, ovlLat] = at(0.004117, -0.003119);
+  add({ source: 'GEOJSON', geometry: square(ovlLon, ovlLat), areaHa: 1.2 });
+  add({ source: 'GEOJSON', geometry: square(ovlLon + 0.0005, ovlLat + 0.0005), areaHa: 1.2 });
+  const [swapLon, swapLat] = at(-0.004119, -0.003121);
+  const swapped = add({ source: 'CSV', geometry: point(swapLon, swapLat), areaHa: 0.9 });
+  // Koordinat tertukar disimpan langsung agar terbaca oleh sanitizer.
+  db()
+    .prepare(
+      `UPDATE plots SET geometry_geojson = ?, geom_hash = ?, centroid_lat = ?, centroid_lon = ?,
+         capture_meta_json = ? WHERE id = ?`,
+    )
+    .run(
+      `{"type":"Point","coordinates":[${swapLat.toFixed(6)},${swapLon.toFixed(6)}]}`,
+      crypto.createHash('sha256').update(`POINT|${swapLat.toFixed(6)},${swapLon.toFixed(6)}`).digest('hex'),
+      swapLon,
+      swapLat,
+      JSON.stringify({ raw_coords_text: [{ lat: swapLon.toFixed(6), lon: swapLat.toFixed(6) }] }),
+      swapped,
+    );
+  console.log(`Lot LOT-DEMO-CITRA siap (${n} kebun; petani SINTETIS).`);
 }
 
 function main() {
@@ -228,11 +339,12 @@ function main() {
     .prepare(
       `INSERT INTO plots (
          id, farmer_id, plot_code, input_mode, source, geometry_geojson, geom_hash,
-         centroid_lat, centroid_lon, declared_area_ha
-       ) VALUES (?, ?, ?, 'POINT', 'CSV', ?, ?, ?, ?, ?)
+         centroid_lat, centroid_lon, declared_area_ha, capture_meta_json
+       ) VALUES (?, ?, ?, 'POINT', 'CSV', ?, ?, ?, ?, ?, ?)
        ON CONFLICT(farmer_id, plot_code) DO NOTHING`,
     )
-    .run('plt_dev_swap', 'frm_dev_05', 'KBN-SWAP-01', swapGeom, swapHash, 96.86789, 4.656789, 1.1);
+    .run('plt_dev_swap', 'frm_dev_05', 'KBN-SWAP-01', swapGeom, swapHash, 96.86789, 4.656789, 1.1,
+      JSON.stringify({ raw_coords_text: [{ lat: '96.867890', lon: '4.656789' }] }));
   conn
     .prepare('INSERT OR IGNORE INTO lot_plots (lot_id, plot_id) VALUES (?, ?)')
     .run(lotId, 'plt_dev_swap');
@@ -309,6 +421,8 @@ function main() {
     gpsAccuracyM: 12.0,
     captureMeta: { point_count: 5, worst_accuracy_m: 12.0, duration_s: 340 },
   });
+
+  if (process.argv.includes('--demo')) seedDemoLot(coopId);
 
   console.log('Seed SINTETIS selesai untuk koperasi KOP-DEV (lot LOT-DEV-2026).');
   closeDb();

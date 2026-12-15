@@ -1,162 +1,115 @@
-import crypto from 'node:crypto';
 import assert from 'node:assert/strict';
-import { spawn, spawnSync, type ChildProcess } from 'node:child_process';
+import type { ChildProcess } from 'node:child_process';
+import crypto from 'node:crypto';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
+import {
+  AI_PORT,
+  AI_URL,
+  killProc,
+  login,
+  runCheckAndWait,
+  seedDatabase,
+  startAi,
+  startWeb,
+  waitForHttp,
+  WEB_PORT,
+  WEB_URL,
+} from './e2e-helpers';
 
-const WEB_PORT = 3199;
-const AI_PORT = 8199;
-const WEB_URL = `http://127.0.0.1:${WEB_PORT}`;
-const AI_URL = `http://127.0.0.1:${AI_PORT}`;
-const INTERNAL_KEY = 'smoke-test-internal-key';
+/** Poligon rusak harus ditolak per kebun, bukan menjatuhkan API dengan 500. */
+async function checkBrokenGeometry(cookie: string) {
+  const boot = (await (
+    await fetch(`${WEB_URL}/api/field/bootstrap`, { headers: { Cookie: cookie } })
+  ).json()) as {
+    rules: { polygon_required_ha: number };
+    lots: Array<{ id: string }>;
+    farmers: Array<{ id: string }>;
+  };
+  assert.equal(boot.rules.polygon_required_ha, 4);
 
-async function waitForHttp(url: string, timeoutMs = 30000): Promise<void> {
-  const start = Date.now();
-  while (Date.now() - start < timeoutMs) {
-    try {
-      const r = await fetch(url);
-      if (r.ok || r.status < 500) return;
-    } catch {
-      // retry
-    }
-    await new Promise((r) => setTimeout(r, 400));
-  }
-  throw new Error(`Timeout menunggu ${url}`);
-}
-
-function killProc(proc: ChildProcess | null) {
-  if (!proc || proc.killed || !proc.pid) return;
-  try {
-    if (process.platform === 'win32') {
-      spawnSync('taskkill', ['/PID', String(proc.pid), '/T', '/F'], {
-        stdio: 'ignore',
-      });
-    } else {
-      proc.kill('SIGTERM');
-    }
-  } catch {
-    // ignore
-  }
-}
-
-async function runCheckAndWait(
-  lotId: string,
-  cookie: string,
-  mode: 'mock' | 'live',
-) {
-  const res = await fetch(`${WEB_URL}/api/lots/${lotId}/check`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', Cookie: cookie },
-    body: JSON.stringify({ mode }),
-  });
-  assert.equal(res.status, 202, `POST /check (${mode}) harus 202`);
-  const { run_id } = (await res.json()) as { run_id: string };
-
-  for (let i = 0; i < 40; i++) {
-    await new Promise((r) => setTimeout(r, 300));
-    const poll = await fetch(`${WEB_URL}/api/lots/${lotId}/check/${run_id}`, {
-      headers: { Cookie: cookie },
-    });
-    assert.equal(poll.status, 200);
-    const data = (await poll.json()) as {
-      state: string;
-      results: Array<{
-        plot_id: string;
-        plot_code: string;
-        light: string;
-        reason_code: string;
-        data_source: string | null;
-      }>;
+  const make = (plotCode: string, geometry: unknown, areaHa: number) => {
+    const clientUuid = crypto.randomUUID();
+    return {
+      client_uuid: clientUuid,
+      type: 'PLOT_CREATE',
+      payload: {
+        client_uuid: clientUuid,
+        lot_id: boot.lots[0].id,
+        farmer_id: boot.farmers[0].id,
+        plot_code: plotCode,
+        source: 'WALK',
+        geometry,
+        declared_area_ha: areaHa,
+      },
     };
-    if (data.state === 'DONE' || data.state === 'FAILED') {
-      return { run_id, ...data };
-    }
+  };
+  const a = [96.9, 4.7];
+  const b = [96.902, 4.7];
+  const c = [96.902, 4.702];
+  const good = make('SMK-WALK', { type: 'Polygon', coordinates: [[a, b, c, a]] }, 4.2);
+  const broken = make('SMK-RUSAK', { type: 'Polygon', coordinates: [[a, b, a]] }, 4.2);
+  const send = async () => {
+    const res = await fetch(`${WEB_URL}/api/sync`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Cookie: cookie },
+      body: JSON.stringify({ items: [good, broken] }),
+    });
+    assert.equal(res.status, 200);
+    return (await res.json()) as {
+      accepted: string[];
+      duplicates: string[];
+      failed: Array<{ client_uuid: string; code: string }>;
+    };
+  };
+  const first = await send();
+  assert.deepEqual(first.accepted, [good.client_uuid]);
+  assert.deepEqual(first.failed, [{ client_uuid: broken.client_uuid, code: 'GEOM_RING_INVALID' }]);
+  assert.deepEqual((await send()).duplicates, [good.client_uuid], 'Kirim ulang harus idempoten');
+}
+
+/** ADR-020: kebun dan citra koperasi lain dijawab 404, lot koperasi lain 403. */
+async function checkOtherCooperative(lotId: string, plotId: string) {
+  const other = await login('KOP-LAIN', 'pengurus', '123456');
+  for (const [url, status] of [
+    [`/api/lots/${lotId}`, 403],
+    [`/api/plots/${plotId}/compare`, 404],
+    [`/api/plots/${plotId}/thumb/base`, 404],
+  ] as const) {
+    const res = await fetch(`${WEB_URL}${url}`, { headers: { Cookie: other } });
+    assert.equal(res.status, status, url);
   }
-  throw new Error(`Timeout polling run ${run_id}`);
 }
 
 async function main() {
-  const smokeDb = path.resolve(process.cwd(), 'data/smoke_e2e.db');
-  for (const ext of ['', '-wal', '-shm']) {
-    if (fs.existsSync(smokeDb + ext)) {
-      fs.unlinkSync(smokeDb + ext);
-    }
-  }
-
-  const rootDir = path.resolve(process.cwd(), '..');
-  const aiDir = path.join(rootDir, 'ai-service');
-  const pyExe = path.join(aiDir, '.venv', 'Scripts', 'python.exe');
-  const pythonBin = fs.existsSync(pyExe) ? pyExe : 'python';
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'jejak-smoke-'));
+  const databasePath = path.join(tmpDir, 'smoke.db');
 
   console.log('1. Memulai ai-service pada port', AI_PORT);
-  const aiProc = spawn(
-    pythonBin,
-    ['-m', 'uvicorn', 'app.main:app', '--host', '127.0.0.1', '--port', String(AI_PORT)],
-    {
-      cwd: aiDir,
-      env: {
-        ...process.env,
-        AI_INTERNAL_KEY: INTERNAL_KEY,
-        AI_MODE_DEFAULT: 'mock',
-      },
-      stdio: 'pipe',
-    },
-  );
-
+  const aiProc = startAi();
   let webProc: ChildProcess | null = null;
 
   try {
     await waitForHttp(`${AI_URL}/health`, 25000);
-    const healthRes = await fetch(`${AI_URL}/health`);
-    const healthJson = (await healthRes.json()) as { model: string; status: string };
+    const healthJson = (await (await fetch(`${AI_URL}/health`)).json()) as {
+      model: string;
+      status: string;
+    };
     assert.equal(healthJson.status, 'ok');
     console.log('   ai-service /health OK:', healthJson.model);
 
     console.log('2. Memulai Next.js (web) pada port', WEB_PORT);
-    const npxCmd = process.platform === 'win32' ? 'npx.cmd' : 'npx';
-    webProc = spawn(npxCmd, ['next', 'dev', '-p', String(WEB_PORT)], {
-      cwd: process.cwd(),
-      env: {
-        ...process.env,
-        AI_SERVICE_URL: AI_URL,
-        AI_INTERNAL_KEY: INTERNAL_KEY,
-        AI_MODE: 'mock',
-        COS_CHANGE_MIN: '0.85',
-        DATABASE_PATH: './data/smoke_e2e.db',
-        EVIDENCE_DIR: './data/evidence',
-      },
-      stdio: 'pipe',
-      shell: process.platform === 'win32',
+    webProc = startWeb({
+      COS_CHANGE_MIN: '0.85',
+      DATABASE_PATH: databasePath,
+      EVIDENCE_DIR: path.join(tmpDir, 'evidence'),
     });
-
     await waitForHttp(`${WEB_URL}/login`, 60000);
     console.log('   Next.js siap.');
 
-    // Seed database smoke_e2e.db lewat tsx dengan DATABASE_PATH=./data/smoke_e2e.db
-    const seedProc = spawn(npxCmd, ['tsx', 'scripts/seed.ts'], {
-      cwd: process.cwd(),
-      env: { ...process.env, DATABASE_PATH: './data/smoke_e2e.db' },
-      stdio: 'inherit',
-      shell: process.platform === 'win32',
-    });
-    await new Promise<void>((resolve, reject) =>
-      seedProc.on('exit', (code) => (code === 0 ? resolve() : reject(new Error(`seed exit ${code}`)))),
-    );
-
-    // Login
-    const loginRes = await fetch(`${WEB_URL}/api/auth/login`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        cooperative_code: 'KOP-DEV',
-        username: 'pengurus',
-        pin: '123456',
-      }),
-    });
-    assert.equal(loginRes.status, 200, 'Login harus 200');
-    const rawCookie = loginRes.headers.get('set-cookie');
-    assert.ok(rawCookie, 'Cookie sesi harus diset');
-    const cookie = rawCookie.split(';')[0];
+    seedDatabase(databasePath);
+    const cookie = await login('KOP-DEV', 'pengurus', '123456');
 
     // Buat lot
     const lotCode = `LOT-SMK-${Date.now()}`;
@@ -225,7 +178,8 @@ async function main() {
     assert.equal(expRes.status, 201);
     const expJson = (await expRes.json()) as {
       geojson_url: string;
-      sha256: { geojson: string };
+      pdf_url: string;
+      sha256: { geojson: string; pdf: string };
       plots_included: number;
       is_simulation: boolean;
     };
@@ -240,7 +194,18 @@ async function main() {
     const actualSha = crypto.createHash('sha256').update(gjText, 'utf8').digest('hex');
     assert.equal(actualSha, expJson.sha256.geojson, 'SHA-256 GeoJSON harus cocok');
     assert.ok(gjText.includes('"simulation":true'), 'Penanda simulation:true wajib ada');
+    const pdfRes = await fetch(`${WEB_URL}${expJson.pdf_url}`, { headers: { Cookie: cookie } });
+    const pdfBytes = Buffer.from(await pdfRes.arrayBuffer());
+    assert.equal(
+      crypto.createHash('sha256').update(pdfBytes).digest('hex'),
+      expJson.sha256.pdf,
+      'SHA-256 PDF harus cocok',
+    );
     console.log('   Varian 1 LULUS.');
+
+    console.log('   Cek geometri rusak dan akses lintas koperasi...');
+    await checkBrokenGeometry(cookie);
+    await checkOtherCooperative(lot.id, hijauId);
 
     // VARIAN 2: Matikan ai-service, jalankan mode mock (fallback Next.js)
     console.log('4. Varian 2: Mematikan ai-service, cek fallback mock Next.js...');
@@ -249,6 +214,7 @@ async function main() {
     const v2 = await runCheckAndWait(lot.id, cookie, 'mock');
     assert.equal(v2.state, 'DONE');
     const v2Map = new Map(v2.results.map((r) => [r.plot_code, r]));
+    assert.equal(v2Map.get('SMK-HIJAU')?.data_source, 'MOCK');
     assert.equal(v2Map.get('SMK-HIJAU')?.light, 'GREEN');
     assert.equal(v2Map.get('SMK-MERAH')?.light, 'RED');
     console.log('   Varian 2 LULUS.');
@@ -267,16 +233,7 @@ async function main() {
   } finally {
     killProc(webProc);
     killProc(aiProc);
-    const smokeDb = path.resolve(process.cwd(), 'data/smoke_e2e.db');
-    for (const ext of ['', '-wal', '-shm']) {
-      if (fs.existsSync(smokeDb + ext)) {
-        try {
-          fs.unlinkSync(smokeDb + ext);
-        } catch {
-          // ignore
-        }
-      }
-    }
+    fs.rmSync(tmpDir, { recursive: true, force: true });
   }
 }
 

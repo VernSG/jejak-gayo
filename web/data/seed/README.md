@@ -45,4 +45,7 @@ npm run fixtures:mock
 1. `TODO(JG-SEED-001)`: Ganti koordinat SINTETIS dengan koordinat demo dari set uji berlabel sebelum Demo Day.
 
 ## Keputusan terkait
-[ADR-013](../docs/decisions/ADR-013_geom_hash_dan_mock_ganda.md).
+[ADR-013](../../../docs/decisions/ADR-013_geom_hash_dan_mock_ganda.md).
+
+## `demo_points.json`
+Lokasi `LOT-DEMO-CITRA`. Koordinatnya **nyata** dan dipilih acak dari blok uji peta terbuka [Zenodo 20509111](https://zenodo.org/records/20509111) (CC BY 4.0). Titik ini **bukan** kebun petani. Nama petani, desa, dan luas dibuat oleh `npm run db:seed:demo`.
