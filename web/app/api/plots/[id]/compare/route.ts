@@ -2,10 +2,11 @@ import { NextResponse } from 'next/server';
 import { errorJson, newRequestId, requireSession } from '@/lib/api-utils';
 import { findPlotByIdForCoop } from '@/lib/db/queries/plots';
 import {
+  findCheckRunById,
   findLatestCheckForPlot,
   listIssuesForPlotRun,
 } from '@/lib/db/queries/runs';
-import { getReasonMessage } from '@/lib/messages.id';
+import { describeIssueDetail, getReasonMessage } from '@/lib/messages.id';
 
 export async function GET(
   _req: Request,
@@ -23,6 +24,10 @@ export async function GET(
 
   const check = findLatestCheckForPlot(plot.id);
   const issues = check ? listIssuesForPlotRun(plot.id, check.run_id) : [];
+
+  const run = check ? findCheckRunById(check.run_id, check.lot_id) : undefined;
+  const plotCodeOf = (id: string) =>
+    findPlotByIdForCoop(id, auth.session.cooperativeId)?.plot_code ?? id;
 
   return NextResponse.json({
     plot: {
@@ -46,11 +51,14 @@ export async function GET(
     thumb_cur_url: check?.thumb_cur_key
       ? `/api/plots/${plot.id}/thumb/current`
       : null,
+    thumb_bbox: check?.thumb_bbox_json ? JSON.parse(check.thumb_bbox_json) : null,
+    years: run ? { baseline: run.baseline_year, current: run.embedding_year } : null,
     issues: issues.map((i) => ({
       code: i.code,
       severity: i.severity,
       detail: JSON.parse(i.detail_json),
       message: getReasonMessage(i.code),
+      detail_text: describeIssueDetail(i.code, JSON.parse(i.detail_json), plotCodeOf),
     })),
     check: check
       ? {

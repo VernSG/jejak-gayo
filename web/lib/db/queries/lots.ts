@@ -28,19 +28,19 @@ export function listLots(cooperativeId: string): Array<
            SELECT SUM(CASE WHEN c.light = 'GREEN' THEN 1 ELSE 0 END)
            FROM checks c
            WHERE c.lot_id = l.id
-             AND c.run_id = (SELECT cr.id FROM check_runs cr WHERE cr.lot_id = l.id AND cr.state = 'DONE' ORDER BY cr.started_at DESC LIMIT 1)
+             AND c.run_id = (SELECT cr.id FROM check_runs cr WHERE cr.lot_id = l.id AND cr.state = 'DONE' ORDER BY cr.started_at DESC, cr.rowid DESC LIMIT 1)
          ), 0) AS green_count,
          COALESCE((
            SELECT SUM(CASE WHEN c.light = 'YELLOW' THEN 1 ELSE 0 END)
            FROM checks c
            WHERE c.lot_id = l.id
-             AND c.run_id = (SELECT cr.id FROM check_runs cr WHERE cr.lot_id = l.id AND cr.state = 'DONE' ORDER BY cr.started_at DESC LIMIT 1)
+             AND c.run_id = (SELECT cr.id FROM check_runs cr WHERE cr.lot_id = l.id AND cr.state = 'DONE' ORDER BY cr.started_at DESC, cr.rowid DESC LIMIT 1)
          ), 0) AS yellow_count,
          COALESCE((
            SELECT SUM(CASE WHEN c.light = 'RED' THEN 1 ELSE 0 END)
            FROM checks c
            WHERE c.lot_id = l.id
-             AND c.run_id = (SELECT cr.id FROM check_runs cr WHERE cr.lot_id = l.id AND cr.state = 'DONE' ORDER BY cr.started_at DESC LIMIT 1)
+             AND c.run_id = (SELECT cr.id FROM check_runs cr WHERE cr.lot_id = l.id AND cr.state = 'DONE' ORDER BY cr.started_at DESC, cr.rowid DESC LIMIT 1)
          ), 0) AS red_count
        FROM lots l
        WHERE l.cooperative_id = ?

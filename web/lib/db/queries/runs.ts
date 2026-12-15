@@ -37,6 +37,7 @@ export interface CheckRow {
   data_source: 'LIVE' | 'CACHE' | 'MOCK' | null;
   thumb_base_key: string | null;
   thumb_cur_key: string | null;
+  thumb_bbox_json: string | null;
   latency_ms: number | null;
   created_at: string;
 }
@@ -58,7 +59,7 @@ export function findCheckRunById(
 
 export function findLatestCheckRun(lotId: string): CheckRunRow | undefined {
   return db()
-    .prepare('SELECT * FROM check_runs WHERE lot_id = ? ORDER BY started_at DESC LIMIT 1')
+    .prepare('SELECT * FROM check_runs WHERE lot_id = ? ORDER BY started_at DESC, rowid DESC LIMIT 1')
     .get(lotId) as CheckRunRow | undefined;
 }
 
@@ -163,6 +164,7 @@ export function upsertCheckResult(row: {
   dataSource: 'LIVE' | 'CACHE' | 'MOCK' | null;
   thumbBaseKey: string | null;
   thumbCurKey: string | null;
+  thumbBboxJson: string | null;
   latencyMs: number | null;
 }): void {
   const id = `chk_${crypto.randomUUID()}`;
@@ -171,8 +173,8 @@ export function upsertCheckResult(row: {
       `INSERT INTO checks (
          id, plot_id, lot_id, run_id, state, light, reason_code, class_pred,
          probs_json, confidence, cos_sim, euclid_dist, coffee_p_base, coffee_p_cur,
-         model_version, data_source, thumb_base_key, thumb_cur_key, latency_ms
-       ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+         model_version, data_source, thumb_base_key, thumb_cur_key, thumb_bbox_json, latency_ms
+       ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     )
     .run(
       id,
@@ -193,6 +195,7 @@ export function upsertCheckResult(row: {
       row.dataSource,
       row.thumbBaseKey,
       row.thumbCurKey,
+      row.thumbBboxJson,
       row.latencyMs,
     );
 }
@@ -205,7 +208,7 @@ export function listChecksForRun(runId: string): CheckRow[] {
 
 export function findLatestCheckForPlot(plotId: string): CheckRow | undefined {
   return db()
-    .prepare('SELECT * FROM checks WHERE plot_id = ? ORDER BY created_at DESC LIMIT 1')
+    .prepare('SELECT * FROM checks WHERE plot_id = ? ORDER BY created_at DESC, rowid DESC LIMIT 1')
     .get(plotId) as CheckRow | undefined;
 }
 

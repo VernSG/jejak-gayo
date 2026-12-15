@@ -24,11 +24,11 @@ sequenceDiagram
 
 ## Layar dan state UI
 - **Empty / Belum tersedia:** Teks *"Gambar belum tersedia"* tanpa merusak panel detail.
-- **Success:** Dua gambar berdampingan berlabel "2020" dan "Saat Ini".
+- **Success:** Dua gambar berdampingan berlabel tahun data run (contoh: 2020 dan 2025), dengan garis batas kebun.
 
 ## API dan data
 - `GET /api/plots/{id}/compare`, `GET /api/plots/{id}/thumb/{which}`, `GET /v1/thumbs/{key}`
-- Kolom: `checks.thumb_base_key`, `checks.thumb_cur_key`.
+- Kolom: `checks.thumb_base_key`, `checks.thumb_cur_key`, `checks.thumb_bbox_json`.
 
 ## Kriteria penerimaan
 ```gherkin
@@ -40,13 +40,14 @@ Feature: Proxy Thumbnail Lintas Koperasi
 ```
 
 ## Definisi selesai
-- Proxy thumbnail berpemilik koperasi selesai; skrip GEE Sentinel-2 + Cloud Score+ menunggu kredensial GEE (`TODO(JG-AI-003)`).
+- Proxy, garis batas, dan kode pengambilan Sentinel-2 + Cloud Score+ selesai. Uji dengan GEE nyata menunggu kredensial (`TODO(JG-AI-003)`).
 
 ## Rencana implementasi lanjutan
 - Aktifkan & verifikasi `fetch_s2_rgb_thumb` dengan Cloud Score+ (`TODO(JG-AI-003)`, P1) dan warmup demo (`TODO(JG-AI-005)`, P0).
 
 ## Pengujian
-- `TC-24`, uji proxy lintas koperasi.
+- `TC-24`, `SEC-08`, `ai-service/tests/test_live_cache.py`.
+- Hasil: [F6_HASIL.md](../hasil/F6_HASIL.md).
 
 ## Risiko dan batasan
 - Wilayah Gayo berawan dapat menyisakan area kosong bila ambang Cloud Score+ terlalu ketat (`config.yaml`).

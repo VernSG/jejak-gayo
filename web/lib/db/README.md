@@ -33,10 +33,10 @@ PRAGMA `journal_mode = WAL`, `foreign_keys = ON`, `busy_timeout = 5000` diset di
 ## Status implementasi
 | Bagian | Status |
 | --- | --- |
-| `connection.ts`, `migrate.ts`, `001_init.sql`, `queries/*` | Selesai |
+| `connection.ts`, `migrate.ts`, `001_init.sql`, `002_thumb_bbox.sql`, `queries/*` | Selesai |
 
 ## Langkah lanjutan
 1. Tidak ada P0 tersisa.
 
 ## Keputusan terkait
-[ADR-001](../docs/decisions/ADR-001_006_ringkasan.md), [ADR-015](../docs/decisions/ADR-015_check_runs_dan_job.md), [ADR-018](../docs/decisions/ADR-018_ekspor_impor_dan_perbaikan_prd.md).
+[ADR-001](../../../docs/decisions/ADR-001_006_ringkasan.md), [ADR-015](../../../docs/decisions/ADR-015_check_runs_dan_job.md), [ADR-018](../../../docs/decisions/ADR-018_ekspor_impor_dan_perbaikan_prd.md).
