@@ -21,9 +21,18 @@ export interface OfflineQueueItem {
   };
 }
 
+export interface FieldRules {
+  polygon_required_ha: number;
+  walk_max_accuracy_m: number;
+  walk_min_step_m: number;
+  walk_min_points: number;
+}
+
 export interface BootstrapSnapshot {
   id: 'current';
   fetched_at: string;
+  /** Ambang dari web/config/rules.ts; `undefined` pada snapshot versi lama. */
+  rules?: FieldRules;
   lots: Array<{ id: string; lot_code: string; harvest_season: string; status: string }>;
   farmers: Array<{
     id: string;
@@ -80,6 +89,17 @@ export async function markQueueItemFailed(
   if (!item) return;
   item.status = 'FAILED';
   item.error_code = code;
+  await db.put('queue', item);
+}
+
+/** Mengirim ulang item FAILED, dengan kode kebun baru bila pengguna mengubahnya. */
+export async function requeueItem(clientUuid: string, plotCode: string): Promise<void> {
+  const db = await getDb();
+  const item = (await db.get('queue', clientUuid)) as OfflineQueueItem | undefined;
+  if (!item) return;
+  item.status = 'PENDING';
+  delete item.error_code;
+  item.payload.plot_code = plotCode;
   await db.put('queue', item);
 }
 

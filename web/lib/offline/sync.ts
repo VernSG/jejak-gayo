@@ -4,6 +4,7 @@ import {
   listQueue,
   markQueueItemFailed,
   removeQueueItems,
+  type OfflineQueueItem,
 } from './queue';
 
 export interface SyncRunResult {
@@ -13,79 +14,76 @@ export interface SyncRunResult {
   failed: number;
 }
 
+const BATCH_SIZE = 20;
+
+function postBatch(batch: OfflineQueueItem[]): Promise<Response> {
+  return fetch('/api/sync', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      items: batch.map((b) => ({
+        client_uuid: b.client_uuid,
+        type: 'PLOT_CREATE',
+        payload: b.payload,
+      })),
+    }),
+  });
+}
+
+/** Item yang disebut server di details[].field, misalnya "items.0.payload.plot_code". */
+async function invalidItems(
+  resp: Response,
+  batch: OfflineQueueItem[],
+): Promise<OfflineQueueItem[]> {
+  const body = (await resp.json()) as {
+    error?: { details?: Array<{ field: string }> };
+  };
+  const indexes = new Set(
+    (body.error?.details ?? []).map((d) => Number(/^items\.(\d+)\./.exec(d.field)?.[1])),
+  );
+  const named = batch.filter((_, i) => indexes.has(i));
+  return named.length > 0 ? named : batch;
+}
+
 export async function syncOfflineQueue(): Promise<SyncRunResult> {
-  const items = await listQueue();
-  const pending = items.filter((i) => i.status === 'PENDING');
-  if (pending.length === 0) {
-    return { status: 'EMPTY', accepted: 0, duplicates: 0, failed: 0 };
-  }
+  let pending = (await listQueue()).filter((i) => i.status === 'PENDING');
+  const total = { accepted: 0, duplicates: 0, failed: 0 };
+  if (pending.length === 0) return { status: 'EMPTY', ...total };
 
-  let totalAccepted = 0;
-  let totalDup = 0;
-  let totalFailed = 0;
-
-  for (let i = 0; i < pending.length; i += 20) {
-    const batch = pending.slice(i, i + 20);
-    try {
-      const resp = await fetch('/api/sync', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          items: batch.map((b) => ({
-            client_uuid: b.client_uuid,
-            type: 'PLOT_CREATE',
-            payload: b.payload,
-          })),
-        }),
-      });
+  try {
+    while (pending.length > 0) {
+      const batch = pending.slice(0, BATCH_SIZE);
+      const resp = await postBatch(batch);
 
       // K-14: Jika sesi habis (401), antrean tetap utuh dan UI meminta login ulang
-      if (resp.status === 401) {
-        return {
-          status: 'AUTH_REQUIRED',
-          accepted: totalAccepted,
-          duplicates: totalDup,
-          failed: totalFailed,
-        };
+      if (resp.status === 401) return { status: 'AUTH_REQUIRED', ...total };
+
+      // Skema salah: tandai item yang salah, lalu kirim ulang item lain
+      if (resp.status === 422) {
+        const bad = await invalidItems(resp, batch);
+        for (const b of bad) await markQueueItemFailed(b.client_uuid, 'VALIDATION_ERROR');
+        total.failed += bad.length;
+        pending = pending.filter((p) => !bad.includes(p));
+        continue;
       }
 
-      if (!resp.ok) {
-        return {
-          status: 'NETWORK_ERROR',
-          accepted: totalAccepted,
-          duplicates: totalDup,
-          failed: totalFailed,
-        };
-      }
+      if (!resp.ok) return { status: 'NETWORK_ERROR', ...total };
 
       const data = (await resp.json()) as {
         accepted: string[];
         duplicates: string[];
         failed: Array<{ client_uuid: string; code: string }>;
       };
-
       await removeQueueItems([...data.accepted, ...data.duplicates]);
-      for (const f of data.failed) {
-        await markQueueItemFailed(f.client_uuid, f.code);
-      }
+      for (const f of data.failed) await markQueueItemFailed(f.client_uuid, f.code);
 
-      totalAccepted += data.accepted.length;
-      totalDup += data.duplicates.length;
-      totalFailed += data.failed.length;
-    } catch {
-      return {
-        status: 'NETWORK_ERROR',
-        accepted: totalAccepted,
-        duplicates: totalDup,
-        failed: totalFailed,
-      };
+      total.accepted += data.accepted.length;
+      total.duplicates += data.duplicates.length;
+      total.failed += data.failed.length;
+      pending = pending.slice(batch.length);
     }
+  } catch {
+    return { status: 'NETWORK_ERROR', ...total };
   }
-
-  return {
-    status: 'OK',
-    accepted: totalAccepted,
-    duplicates: totalDup,
-    failed: totalFailed,
-  };
+  return { status: 'OK', ...total };
 }

@@ -1,0 +1,36 @@
+.tata { display: grid; gap: var(--space-xl); }
+.pilih { display: grid; gap: var(--space-md); padding: var(--space-lg); border-radius: var(--radius-entry); box-shadow: 0 0 0 1px var(--color-ink), var(--shadow-card); }
+
+.berkas {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: var(--space-2xs);
+  min-height: 220px;
+  padding: var(--space-lg);
+  border: 1px dashed var(--color-muted);
+  border-radius: var(--radius-pill);
+  background: var(--color-paper-2);
+  text-align: center;
+  cursor: pointer;
+}
+
+.berkas:hover { border-color: var(--color-ink); background: var(--color-paper); }
+.berkas:has(input:focus-visible) { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+.berkas input { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: pointer; }
+.berkasNama { margin-top: var(--space-xs); font-family: var(--font-display); font-weight: var(--display-weight); font-size: var(--text-xl); letter-spacing: var(--tracking-display); overflow-wrap: anywhere; }
+
+.kolom { display: grid; gap: var(--space-md); align-content: start; }
+.kolom ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); column-gap: var(--space-lg); border-top: 1px solid var(--color-ink); }
+.kolom li { padding-block: var(--space-xs); border-bottom: 1px solid var(--color-rule); }
+
+.hasil { display: grid; gap: var(--space-md); min-width: 0; }
+.masalah { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--color-ink); }
+.masalah li { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: var(--space-md); padding-block: var(--space-sm); border-bottom: 1px solid var(--color-rule); }
+.masalah strong { font-weight: 500; }
+.hasil td { white-space: nowrap; }
+
+@media (min-width: 60rem) {
+  .tata { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); }
+}

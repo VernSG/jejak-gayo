@@ -7,10 +7,12 @@ import { insertPlotAndLinkLot } from '@/lib/db/queries/plots';
 import { computeGeomHash } from '@/lib/geo/hash';
 import {
   computeCentroidAndArea,
+  findGeometryProblem,
   normalizeGeometry,
   type SupportedGeometry,
 } from '@/lib/geo/normalize';
 import { serializeGeometry6 } from '@/lib/geo/serialize';
+import { getReasonMessage } from '@/lib/messages.id';
 import { PlotCreateSchema } from '@/lib/validation/schemas';
 
 export async function POST(req: Request) {
@@ -58,6 +60,11 @@ export async function POST(req: Request) {
       undefined,
       reqId,
     );
+  }
+
+  const problem = findGeometryProblem(d.geometry);
+  if (problem) {
+    return errorJson(422, problem, getReasonMessage(problem), undefined, reqId);
   }
 
   const norm = normalizeGeometry(d.geometry as SupportedGeometry);

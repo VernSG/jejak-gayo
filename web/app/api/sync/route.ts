@@ -7,6 +7,7 @@ import { insertPlotAndLinkLot } from '@/lib/db/queries/plots';
 import { computeGeomHash } from '@/lib/geo/hash';
 import {
   computeCentroidAndArea,
+  findGeometryProblem,
   normalizeGeometry,
   type SupportedGeometry,
 } from '@/lib/geo/normalize';
@@ -60,7 +61,13 @@ export async function POST(req: Request) {
 
     const inputMode = d.geometry.type === 'Point' ? 'POINT' : 'POLYGON';
     if (inputMode === 'POINT' && d.declared_area_ha >= RULES.eudr.polygonRequiredHa) {
-      failed.push({ client_uuid: item.client_uuid, code: 'VALIDATION_ERROR' });
+      failed.push({ client_uuid: item.client_uuid, code: 'GEOM_POLYGON_REQUIRED' });
+      continue;
+    }
+
+    const problem = findGeometryProblem(d.geometry);
+    if (problem) {
+      failed.push({ client_uuid: item.client_uuid, code: problem });
       continue;
     }
 

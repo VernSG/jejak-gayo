@@ -3,7 +3,10 @@
 import { use, useState } from 'react';
 import Link from 'next/link';
 import Papa from 'papaparse';
+import { Upload } from 'lucide-react';
 import { AppNav } from '@/components/AppNav';
+import { getImportFixHint, getReasonTitle } from '@/components/reasonTitles';
+import styles from './unggah.module.css';
 
 export default function LotInputPage({
   params,
@@ -66,78 +69,123 @@ export default function LotInputPage({
   return (
     <>
       <AppNav />
-      <main style={{ maxWidth: 960, margin: '1.5rem auto', padding: '0 1rem', display: 'grid', gap: '1rem' }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-          <h1 style={{ margin: 0, fontSize: 20 }}>Unggah CSV / GeoJSON Kebun</h1>
+      <main id="konten-utama" className="page">
+        <div className="page-head">
+          <div>
+            <h1>Unggah data kebun</h1>
+            <p>Pilih satu berkas CSV atau GeoJSON. Baris yang salah ditolak dan dijelaskan sebabnya.</p>
+          </div>
           <Link className="btn" href={`/lots/${id}`}>
-            Kembali ke Lot
+            Kembali ke lot
           </Link>
         </div>
 
-        <section className="card" style={{ display: 'grid', gap: '0.75rem' }}>
-          <p style={{ margin: 0, fontSize: 14, color: '#475569' }}>
-            Kolom wajib CSV: <code>kode_anggota, nama_petani, desa, kode_kebun, lat, lon, luas_ha, persetujuan, izin_nama</code>.
-          </p>
-          <input
-            type="file"
-            accept=".csv,.geojson,.json"
-            onChange={(e) => void handleFileChange(e.target.files?.[0] ?? null)}
-          />
-          <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap' }}>
+        <div className={styles.tata}>
+          <section className={`${styles.pilih} notebook`} aria-label="Pilih berkas">
+            <label className={styles.berkas}>
+              <Upload size={24} aria-hidden="true" />
+              <span className={styles.berkasNama}>{file ? file.name : 'Pilih berkas'}</span>
+              <span className="muted">{file ? 'Klik untuk mengganti berkas' : 'CSV, GeoJSON, atau JSON'}</span>
+              <input
+                type="file"
+                accept=".csv,.geojson,.json"
+                onChange={(e) => void handleFileChange(e.target.files?.[0] ?? null)}
+              />
+            </label>
             <button
               type="button"
               className="btn btn-primary"
               disabled={!file || uploading}
               onClick={handleUpload}
             >
-              {uploading ? 'Mengimpor…' : 'Impor ke Lot'}
+              {uploading ? 'Mengimpor…' : 'Impor ke lot'}
             </button>
-          </div>
-        </section>
+          </section>
 
-        {error && <div className="card" style={{ background: '#fee2e2', color: '#991b1b' }}>{error}</div>}
+          <section className={styles.kolom} aria-labelledby="judul-kolom">
+            <h2 id="judul-kolom" className="section-head">
+              Kolom wajib CSV
+            </h2>
+            <ul>
+              {[
+                'kode_anggota',
+                'nama_petani',
+                'desa',
+                'kode_kebun',
+                'lat',
+                'lon',
+                'luas_ha',
+                'persetujuan',
+                'izin_nama',
+              ].map((kolom) => (
+                <li key={kolom}>
+                  <code className="num">{kolom}</code>
+                </li>
+              ))}
+            </ul>
+          </section>
+        </div>
+
+        {error && (
+          <div className="notice notice-error" role="alert">
+            <span>{error}</span>
+          </div>
+        )}
+
+        {result && (
+          <section className={styles.hasil} aria-live="polite">
+            <h2 className="section-head">Hasil impor</h2>
+            <div className={`notice ${result.rejected > 0 ? 'notice-warning' : 'notice-success'}`}>
+              <span>
+                <strong>{result.imported}</strong> baris diterima, <strong>{result.rejected}</strong>{' '}
+                ditolak.
+              </span>
+              <Link href={`/lots/${id}`}>Buka lot</Link>
+            </div>
+            {result.issues.length > 0 && (
+              <ul className={styles.masalah}>
+                {result.issues.map((iss, idx) => (
+                  <li key={idx}>
+                    <span className="num">Baris {iss.row}</span>
+                    <div>
+                      <strong>{getReasonTitle(iss.code)}</strong>
+                      <p>{iss.message}</p>
+                      <p className="muted">{getImportFixHint(iss.code)}</p>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        )}
 
         {previewRows.length > 0 && (
-          <section className="card">
-            <h2 style={{ marginTop: 0, fontSize: 16 }}>Pratinjau 10 Baris Pertama</h2>
-            <div style={{ overflowX: 'auto' }}>
-              <table style={{ width: '100%', fontSize: 13, borderCollapse: 'collapse' }}>
+          <section className={styles.hasil}>
+            <h2 className="section-head">Pratinjau 10 baris pertama</h2>
+            <div className="table-wrap" tabIndex={0} role="region" aria-label="Pratinjau berkas">
+              <table>
                 <thead>
-                  <tr style={{ borderBottom: '1px solid #cbd5e1', textAlign: 'left' }}>
+                  <tr>
                     {Object.keys(previewRows[0]).map((col) => (
-                      <th key={col} style={{ padding: 6 }}>{col}</th>
+                      <th key={col} scope="col">
+                        {col}
+                      </th>
                     ))}
                   </tr>
                 </thead>
                 <tbody>
                   {previewRows.map((row, idx) => (
-                    <tr key={idx} style={{ borderBottom: '1px solid #e2e8f0' }}>
+                    <tr key={idx}>
                       {Object.values(row).map((val, cIdx) => (
-                        <td key={cIdx} style={{ padding: 6 }}>{val}</td>
+                        <td key={cIdx} className="num">
+                          {val}
+                        </td>
                       ))}
                     </tr>
                   ))}
                 </tbody>
               </table>
             </div>
-          </section>
-        )}
-
-        {result && (
-          <section className="card">
-            <h2 style={{ marginTop: 0, fontSize: 16 }}>Hasil Impor</h2>
-            <p>
-              <strong>{result.imported}</strong> diterima · <strong>{result.rejected}</strong> ditolak
-            </p>
-            {result.issues.length > 0 && (
-              <ul>
-                {result.issues.map((iss, idx) => (
-                  <li key={idx} style={{ fontSize: 13 }}>
-                    Baris {iss.row}: [{iss.code}] {iss.message}
-                  </li>
-                ))}
-              </ul>
-            )}
           </section>
         )}
       </main>

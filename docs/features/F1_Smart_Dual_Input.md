@@ -14,9 +14,9 @@ sequenceDiagram
   participant IDB as IndexedDB
   participant API as Next.js /api/sync
   F->>IDB: Enqueue PLOT_CREATE + client_uuid + lot_id
-  F->>API: POST /api/sync (saat online / interval 60s / manual)
+  F->>API: POST /api/sync (saat online / tiap 60 s / manual / backoff)
   API-->>F: {accepted, duplicates, failed}
-  F->>IDB: Hapus accepted & duplicates; tandai failed
+  F->>IDB: Hapus accepted & duplicates, tandai failed
 ```
 
 ## Modul yang terlibat
@@ -29,6 +29,7 @@ sequenceDiagram
 - **Loading:** "Mengambil lokasi…" / "Mengimpor…".
 - **Offline-Queued:** "Offline · N menunggu sinkron".
 - **Error:** 422 kolom CSV hilang, `PLOT_CODE_EXISTS`, atau 401 `AUTH_REQUIRED` saat sinkron.
+- **Perlu Perbaikan:** Item yang ditolak server tampil dengan alasan, kolom kode kebun, serta tombol Kirim Ulang dan Hapus.
 - **Success:** Ringkasan `imported`/`rejected` atau toast antrean tersimpan.
 
 ## API dan data
@@ -45,13 +46,16 @@ Feature: Mode WALK & Antrean Offline
 ```
 
 ## Definisi selesai
+- Kegagalan jaringan dicoba ulang dengan jeda 5, 10, 20 detik dan seterusnya (maksimal 5 menit).
+- Ambang WALK dan 4 ha dibaca dari `RULES` lewat `/api/field/bootstrap`.
 - Impor CSV/GeoJSON, MultiPolygon dipecah `-1`/`-2`, poligon berlubang ditolak, `/lapangan` titik + WALK + IndexedDB + SW berjalan.
 
 ## Rencana implementasi lanjutan
 - Kalibrasi parameter `WALK_MAX_ACCURACY_M` dan `WALK_MIN_STEP_M` saat uji lapangan dengan petugas (`TODO(JG-OFF-001)`, P1).
 
 ## Pengujian
-- `TC-01` s.d. `TC-07` (`web/scripts/smoke-e2e.ts` menguji impor CSV).
+- `TC-01` s.d. `TC-07`, `TC-30`, `web/tests/offline.test.ts`, `npm run uji:penerimaan`.
+- Hasil: [F1_HASIL.md](../hasil/F1_HASIL.md).
 
 ## Risiko dan batasan
 - GPS browser membutuhkan HTTPS pada perangkat ponsel (`setup-lokal.md`).

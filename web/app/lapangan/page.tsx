@@ -4,15 +4,22 @@ import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import * as turf from '@turf/turf';
 import { AppNav } from '@/components/AppNav';
+import { formatConsentStatus } from '@/components/labels';
+import { ModalDialog } from '@/components/ModalDialog';
+import { getSyncErrorMessage } from '@/lib/messages.id';
+import { createSyncScheduler, type SyncScheduler } from '@/lib/offline/backoff';
 import {
   enqueuePlot,
   listQueue,
   loadBootstrapSnapshot,
+  removeQueueItems,
+  requeueItem,
   saveBootstrapSnapshot,
   type BootstrapSnapshot,
   type OfflineQueueItem,
 } from '@/lib/offline/queue';
 import { syncOfflineQueue } from '@/lib/offline/sync';
+import styles from './lapangan.module.css';
 
 function haversineM(a: [number, number], b: [number, number]): number {
   return turf.distance(turf.point(a), turf.point(b), { units: 'meters' });
@@ -31,19 +38,28 @@ export default function LapanganPage() {
   const [plotCode, setPlotCode] = useState('');
   const [declaredHa, setDeclaredHa] = useState('1.4');
 
-  // Mode titik (< 4 ha)
+  // Mode titik
   const [pointCoord, setPointCoord] = useState<[number, number] | null>(null);
   const [pointAcc, setPointAcc] = useState<number | null>(null);
   const [gpsLoading, setGpsLoading] = useState(false);
 
-  // Mode WALK (>= 4 ha, K-04)
+  // Mode WALK (K-04)
   const [walkState, setWalkState] = useState<'IDLE' | 'RECORDING' | 'PAUSED' | 'DONE'>('IDLE');
   const [walkPoints, setWalkPoints] = useState<Array<{ lon: number; lat: number; acc: number }>>([]);
   const watchIdRef = useRef<number | null>(null);
   const wakeLockRef = useRef<{ release: () => Promise<void> } | null>(null);
 
+  const schedulerRef = useRef<SyncScheduler | null>(null);
+  const [editedCodes, setEditedCodes] = useState<Record<string, string>>({});
+  const [deleteTarget, setDeleteTarget] = useState<OfflineQueueItem | null>(null);
+
+  // Ambang berasal dari server (config/rules.ts) lewat snapshot bootstrap
+  const rules = bootstrap?.rules;
   const areaNum = Number(declaredHa);
-  const isPolygonRequired = Number.isFinite(areaNum) && areaNum >= 4;
+  const isPolygonRequired =
+    rules !== undefined && Number.isFinite(areaNum) && areaNum >= rules.polygon_required_ha;
+  const pendingCount = queue.filter((q) => q.status === 'PENDING').length;
+  const failedItems = queue.filter((q) => q.status === 'FAILED');
 
   async function refreshQueue() {
     setQueue(await listQueue());
@@ -77,16 +93,32 @@ export default function LapanganPage() {
     }
   }
 
-  async function runSync() {
+  async function runSync(): Promise<string> {
     const res = await syncOfflineQueue();
     await refreshQueue();
     if (res.status === 'AUTH_REQUIRED') {
       setAuthRequired(true);
-      setError('Sesi berakhir (401). Silakan login ulang; antrean lokal Anda tetap aman.');
+      setError('Sesi berakhir. Masuk lagi; antrean di perangkat ini tetap aman.');
     } else if (res.status === 'OK') {
       setAuthRequired(false);
       setNotice(`Sinkron selesai: ${res.accepted} diterima, ${res.duplicates} duplikat, ${res.failed} gagal.`);
     }
+    return res.status;
+  }
+
+  const syncNow = () => void schedulerRef.current?.trigger();
+
+  async function resendItem(item: OfflineQueueItem) {
+    const code = (editedCodes[item.client_uuid] ?? item.payload.plot_code).trim();
+    if (!code) return;
+    await requeueItem(item.client_uuid, code);
+    await refreshQueue();
+    if (navigator.onLine) syncNow();
+  }
+
+  async function deleteItem(item: OfflineQueueItem) {
+    await removeQueueItems([item.client_uuid]);
+    await refreshQueue();
   }
 
   useEffect(() => {
@@ -97,22 +129,27 @@ export default function LapanganPage() {
     void refreshBootstrap();
     void refreshQueue();
 
+    const scheduler = createSyncScheduler(runSync);
+    schedulerRef.current = scheduler;
+    if (navigator.onLine) void scheduler.trigger();
+
     const onOnline = () => {
       setOnline(true);
-      void runSync();
+      void scheduler.trigger();
     };
     const onOffline = () => setOnline(false);
 
     window.addEventListener('online', onOnline);
     window.addEventListener('offline', onOffline);
     const interval = setInterval(() => {
-      if (navigator.onLine) void runSync();
+      if (navigator.onLine) void scheduler.tick();
     }, 60_000);
 
     return () => {
       window.removeEventListener('online', onOnline);
       window.removeEventListener('offline', onOffline);
       clearInterval(interval);
+      scheduler.stop();
       if (watchIdRef.current !== null) {
         navigator.geolocation.clearWatch(watchIdRef.current);
       }
@@ -150,6 +187,7 @@ export default function LapanganPage() {
       setError('Perangkat tidak mendukung GPS browser.');
       return;
     }
+    if (!rules) return;
     setError(null);
     setWalkState('RECORDING');
     try {
@@ -166,20 +204,20 @@ export default function LapanganPage() {
     watchIdRef.current = navigator.geolocation.watchPosition(
       (pos) => {
         const acc = Number(pos.coords.accuracy.toFixed(1));
-        if (acc > 20) return; // WALK_MAX_ACCURACY_M default 20
+        if (acc > rules.walk_max_accuracy_m) return;
         const lon = Number(pos.coords.longitude.toFixed(6));
         const lat = Number(pos.coords.latitude.toFixed(6));
         setWalkPoints((prev) => {
           if (prev.length > 0) {
             const last = prev[prev.length - 1];
-            if (haversineM([last.lon, last.lat], [lon, lat]) < 5) {
-              return prev; // WALK_MIN_STEP_M default 5
+            if (haversineM([last.lon, last.lat], [lon, lat]) < rules.walk_min_step_m) {
+              return prev;
             }
           }
           return [...prev, { lon, lat, acc }];
         });
       },
-      (err) => setError(`GPS WALK galat: ${err.message}`),
+      (err) => setError(`GPS bermasalah: ${err.message}`),
       { enableHighAccuracy: true, maximumAge: 0 },
     );
   }
@@ -194,8 +232,8 @@ export default function LapanganPage() {
 
   function finishWalk() {
     pauseWalk();
-    if (walkPoints.length < 3) {
-      setError('Mode WALK membutuhkan minimal 3 titik berbeda sebelum selesai.');
+    if (!rules || walkPoints.length < rules.walk_min_points) {
+      setError(`Keliling kebun butuh minimal ${rules?.walk_min_points} titik berbeda sebelum selesai.`);
       return;
     }
     setWalkState('DONE');
@@ -205,6 +243,7 @@ export default function LapanganPage() {
     e.preventDefault();
     setError(null);
     setNotice(null);
+    if (!rules) return;
     if (!lotId || !farmerId || !plotCode.trim()) {
       setError('Pilih lot, anggota, dan isi kode kebun.');
       return;
@@ -216,8 +255,10 @@ export default function LapanganPage() {
     let captureMeta: Record<string, unknown> | null = null;
 
     if (isPolygonRequired) {
-      if (walkPoints.length < 3) {
-        setError('Kebun >= 4 ha wajib poligon mode WALK minimal 3 titik.');
+      if (walkPoints.length < rules.walk_min_points) {
+        setError(
+          `Kebun ${rules.polygon_required_ha} ha atau lebih wajib dicatat dengan keliling kebun, minimal ${rules.walk_min_points} titik.`,
+        );
         return;
       }
       source = 'WALK';
@@ -262,9 +303,7 @@ export default function LapanganPage() {
     setWalkState('IDLE');
     await refreshQueue();
     setNotice('Kebun disimpan ke antrean perangkat.');
-    if (navigator.onLine) {
-      void runSync();
-    }
+    if (navigator.onLine) syncNow();
   }
 
   // Hitung sketsa SVG sederhana untuk WALK (tanpa ubin peta)
@@ -290,118 +329,274 @@ export default function LapanganPage() {
   return (
     <>
       <AppNav />
-      <main style={{ maxWidth: 680, margin: '1rem auto', padding: '0 1rem', display: 'grid', gap: '1rem' }}>
-        <section className="card" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
+      <main id="konten-utama" className="page">
+        <div className="page-head">
           <div>
-            <strong>Status:</strong> {online ? 'Online' : 'Offline'} ·{' '}
-            <span>{queue.length} menunggu sinkron</span>
+            <h1>Catat kebun di lapangan</h1>
+            <p>Data disimpan di perangkat ini dahulu, lalu dikirim saat ada sinyal.</p>
           </div>
-          <button type="button" className="btn" onClick={() => void runSync()} disabled={!online}>
-            Sinkron Sekarang
-          </button>
-        </section>
+        </div>
 
         {authRequired && (
-          <div className="card" style={{ background: '#fee2e2', color: '#991b1b' }}>
-            Sesi login berakhir. <Link href="/login" style={{ textDecoration: 'underline', fontWeight: 700 }}>Login ulang di sini</Link> untuk melanjutkan sinkronisasi.
+          <div className="notice notice-error" role="alert">
+            <span>
+              Sesi berakhir. <Link href="/login">Masuk lagi</Link> untuk melanjutkan sinkronisasi.
+            </span>
           </div>
         )}
-        {error && <div className="card" style={{ background: '#fee2e2', color: '#991b1b' }}>{error}</div>}
-        {notice && <div className="card" style={{ background: '#dcfce7', color: '#14532d' }}>{notice}</div>}
-
-        <form onSubmit={handleSavePlot} className="card" style={{ display: 'grid', gap: '0.75rem' }}>
-          <h1 style={{ margin: 0, fontSize: 19 }}>Catat Kebun di Lapangan</h1>
-          <label>
-            <div style={{ fontSize: 13, fontWeight: 600 }}>Lot Tujuan</div>
-            <select className="input" value={lotId} onChange={(e) => setLotId(e.target.value)} required>
-              <option value="">-- Pilih Lot --</option>
-              {bootstrap?.lots.map((l) => (
-                <option key={l.id} value={l.id}>
-                  {l.lot_code} ({l.harvest_season})
-                </option>
-              ))}
-            </select>
-          </label>
-
-          <label>
-            <div style={{ fontSize: 13, fontWeight: 600 }}>Anggota Pemilik Kebun</div>
-            <select className="input" value={farmerId} onChange={(e) => setFarmerId(e.target.value)} required>
-              <option value="">-- Pilih Anggota --</option>
-              {bootstrap?.farmers.map((f) => (
-                <option key={f.id} value={f.id}>
-                  {f.member_code} — {f.full_name} ({f.consent_status})
-                </option>
-              ))}
-            </select>
-            <div style={{ fontSize: 12, color: '#475569', marginTop: 4 }}>
-              Anggota belum ada? Minta pengurus menambahkan anggota.
-            </div>
-          </label>
-
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
-            <label>
-              <div style={{ fontSize: 13, fontWeight: 600 }}>Kode Kebun</div>
-              <input className="input" value={plotCode} onChange={(e) => setPlotCode(e.target.value)} placeholder="KBN-001" required />
-            </label>
-            <label>
-              <div style={{ fontSize: 13, fontWeight: 600 }}>Luas Deklarasi (ha)</div>
-              <input className="input" type="number" step="0.01" min="0.01" value={declaredHa} onChange={(e) => setDeclaredHa(e.target.value)} required />
-            </label>
+        {error && (
+          <div className="notice notice-error" role="alert">
+            <span>{error}</span>
           </div>
+        )}
+        {notice && (
+          <div className="notice notice-success" role="status">
+            <span>{notice}</span>
+          </div>
+        )}
+        {!rules && (
+          <div className="notice notice-warning">
+            <span>
+              Data lot dan anggota belum ada di perangkat. Buka halaman ini satu kali saat online.
+            </span>
+          </div>
+        )}
 
-          {!isPolygonRequired ? (
-            <div className="card" style={{ background: '#f1f5f9' }}>
-              <div style={{ fontWeight: 600, marginBottom: 6 }}>Mode Titik GPS (&lt; 4 ha)</div>
-              <button type="button" className="btn btn-primary" onClick={captureSingleGps} disabled={gpsLoading}>
-                {gpsLoading ? 'Mengambil lokasi…' : 'Ambil Titik GPS'}
-              </button>
-              {pointCoord && (
-                <div style={{ marginTop: 8, fontSize: 13 }}>
-                  Lat: {pointCoord[1].toFixed(6)} · Lon: {pointCoord[0].toFixed(6)} · Akurasi: {pointAcc} m
+        <div className={styles.tata}>
+          <aside className={styles.antrean} aria-label="Status dan antrean">
+            <div className={styles.status} role="status">
+              <div>
+                <span className="muted">Sambungan</span>
+                <strong>{online ? 'Online' : 'Offline'}</strong>
+              </div>
+              <div>
+                <span className="muted">Menunggu kirim</span>
+                <strong className="tabular">{pendingCount} kebun</strong>
+              </div>
+              {failedItems.length > 0 && (
+                <div>
+                  <span className="muted">Perlu perbaikan</span>
+                  <strong className="tabular">{failedItems.length} kebun</strong>
                 </div>
               )}
             </div>
-          ) : (
-            <div className="card" style={{ background: '#f1f5f9', display: 'grid', gap: 8 }}>
-              <div style={{ fontWeight: 600 }}>Mode Jalan Keliling / WALK (≥ 4 ha)</div>
-              <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-                {walkState === 'IDLE' || walkState === 'PAUSED' ? (
-                  <button type="button" className="btn btn-primary" onClick={() => void startWalk()}>
-                    {walkState === 'PAUSED' ? 'Lanjut' : 'Mulai WALK'}
-                  </button>
-                ) : null}
-                {walkState === 'RECORDING' && (
-                  <button type="button" className="btn" onClick={pauseWalk}>
-                    Jeda
-                  </button>
-                )}
-                <button
-                  type="button"
-                  className="btn"
-                  disabled={walkPoints.length === 0}
-                  onClick={() => setWalkPoints((prev) => prev.slice(0, -1))}
-                >
-                  Hapus Titik Terakhir
-                </button>
-                {walkState !== 'DONE' && (
-                  <button type="button" className="btn" onClick={finishWalk}>
-                    Selesai
-                  </button>
-                )}
-              </div>
-              <div style={{ fontSize: 13 }}>Terekam {walkPoints.length} titik</div>
-              {svgPoints && (
-                <svg width="200" height="120" style={{ background: '#fff', border: '1px solid #cbd5e1', borderRadius: 6 }}>
-                  <polygon points={svgPoints} fill="rgba(15, 118, 110, 0.2)" stroke="#0f766e" strokeWidth="2" />
-                </svg>
-              )}
-            </div>
-          )}
+            <button type="button" className="btn" onClick={syncNow} disabled={!online}>
+              Sinkron sekarang
+            </button>
 
-          <button type="submit" className="btn btn-primary">
-            Simpan ke Antrean
-          </button>
-        </form>
+            {failedItems.length > 0 && (
+              <section className={styles.gagal} aria-labelledby="judul-gagal">
+                <h2 id="judul-gagal" className="section-head">
+                  Perlu perbaikan
+                </h2>
+                <ul>
+                  {failedItems.map((item) => (
+                    <li key={item.client_uuid}>
+                      <p>
+                        <strong>{item.payload.plot_code}</strong>: {getSyncErrorMessage(item.error_code)}
+                      </p>
+                      <input
+                        className="input"
+                        aria-label={`Kode kebun baru untuk ${item.payload.plot_code}`}
+                        value={editedCodes[item.client_uuid] ?? item.payload.plot_code}
+                        onChange={(e) =>
+                          setEditedCodes((prev) => ({ ...prev, [item.client_uuid]: e.target.value }))
+                        }
+                      />
+                      <div className="page-actions">
+                        <button type="button" className="btn" onClick={() => void resendItem(item)}>
+                          Kirim ulang
+                        </button>
+                        <button
+                          type="button"
+                          className="btn btn-danger"
+                          onClick={() => setDeleteTarget(item)}
+                        >
+                          Hapus
+                        </button>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
+          </aside>
+
+          <form onSubmit={handleSavePlot} className={styles.kartu}>
+            <div className={styles.isian}>
+              <label className="field">
+                <span className="field-label">Lot tujuan</span>
+                <select
+                  className="input"
+                  value={lotId}
+                  onChange={(e) => setLotId(e.target.value)}
+                  required
+                >
+                  <option value="">Pilih lot</option>
+                  {bootstrap?.lots.map((l) => (
+                    <option key={l.id} value={l.id}>
+                      {l.lot_code} ({l.harvest_season})
+                    </option>
+                  ))}
+                </select>
+              </label>
+
+              <div>
+                <label className="field">
+                  <span className="field-label">Anggota pemilik kebun</span>
+                  <select
+                    className="input"
+                    value={farmerId}
+                    onChange={(e) => setFarmerId(e.target.value)}
+                    required
+                  >
+                    <option value="">Pilih anggota</option>
+                    {bootstrap?.farmers.map((f) => (
+                      <option key={f.id} value={f.id}>
+                        {f.member_code}, {f.full_name} ({formatConsentStatus(f.consent_status)})
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <p className={styles.bantuan}>
+                  Anggota belum ada? Minta pengurus menambahkan anggota.
+                </p>
+              </div>
+
+              <div className={styles.dua}>
+                <label className="field">
+                  <span className="field-label">Kode kebun</span>
+                  <input
+                    className="input"
+                    value={plotCode}
+                    onChange={(e) => setPlotCode(e.target.value)}
+                    placeholder="KBN-001"
+                    required
+                  />
+                </label>
+                <label className="field">
+                  <span className="field-label">Luas (ha)</span>
+                  <input
+                    className="input"
+                    type="number"
+                    inputMode="decimal"
+                    step="0.01"
+                    min="0.01"
+                    value={declaredHa}
+                    onChange={(e) => setDeclaredHa(e.target.value)}
+                    required
+                  />
+                </label>
+              </div>
+            </div>
+
+            {!isPolygonRequired ? (
+              <section className={`${styles.lokasi} notebook`} aria-labelledby="judul-lokasi">
+                <h2 id="judul-lokasi">Titik GPS</h2>
+                <p>
+                  Untuk kebun di bawah {rules?.polygon_required_ha ?? '…'} ha. Berdirilah di tengah
+                  kebun.
+                </p>
+                <button type="button" className="btn" onClick={captureSingleGps} disabled={gpsLoading}>
+                  {gpsLoading ? 'Mengambil lokasi…' : pointCoord ? 'Ambil ulang titik' : 'Ambil titik GPS'}
+                </button>
+                {pointCoord && (
+                  <dl className={styles.koordinat}>
+                    <div>
+                      <dt>Lintang</dt>
+                      <dd className="num">{pointCoord[1].toFixed(6)}</dd>
+                    </div>
+                    <div>
+                      <dt>Bujur</dt>
+                      <dd className="num">{pointCoord[0].toFixed(6)}</dd>
+                    </div>
+                    <div>
+                      <dt>Akurasi</dt>
+                      <dd className="num">{pointAcc} m</dd>
+                    </div>
+                  </dl>
+                )}
+              </section>
+            ) : (
+              <section className={`${styles.lokasi} notebook`} aria-labelledby="judul-lokasi">
+                <h2 id="judul-lokasi">Keliling kebun</h2>
+                <p>
+                  Untuk kebun {rules?.polygon_required_ha} ha atau lebih. Berjalanlah mengikuti batas
+                  kebun sampai kembali ke titik awal.
+                </p>
+                <div className="page-actions">
+                  {walkState === 'IDLE' || walkState === 'PAUSED' ? (
+                    <button type="button" className="btn" onClick={() => void startWalk()}>
+                      {walkState === 'PAUSED' ? 'Lanjutkan' : 'Mulai berjalan'}
+                    </button>
+                  ) : null}
+                  {walkState === 'RECORDING' && (
+                    <button type="button" className="btn" onClick={pauseWalk}>
+                      Jeda
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    className="btn"
+                    disabled={walkPoints.length === 0}
+                    onClick={() => setWalkPoints((prev) => prev.slice(0, -1))}
+                  >
+                    Hapus titik terakhir
+                  </button>
+                  {walkState !== 'DONE' && (
+                    <button type="button" className="btn" onClick={finishWalk}>
+                      Selesai
+                    </button>
+                  )}
+                </div>
+                <p className="tabular" role="status">
+                  {walkPoints.length} titik terekam
+                </p>
+                {svgPoints && (
+                  <svg
+                    viewBox="0 0 200 120"
+                    className={styles.sketsa}
+                    role="img"
+                    aria-label="Sketsa batas kebun yang sudah terekam"
+                  >
+                    <polygon points={svgPoints} />
+                  </svg>
+                )}
+              </section>
+            )}
+
+            <div className={styles.kaki}>
+              <button type="submit" className="btn btn-primary" disabled={!rules}>
+                Simpan ke antrean
+              </button>
+            </div>
+          </form>
+        </div>
+
+        <ModalDialog
+          open={deleteTarget !== null}
+          onClose={() => setDeleteTarget(null)}
+          title="Hapus dari perangkat"
+          description={deleteTarget ? `Kebun ${deleteTarget.payload.plot_code}` : undefined}
+          size="sm"
+        >
+          <p>Data kebun ini belum ada di server. Setelah dihapus, kebun harus dicatat ulang.</p>
+          <div className="page-actions">
+            <button
+              type="button"
+              className="btn btn-danger-solid"
+              onClick={() => {
+                if (deleteTarget) void deleteItem(deleteTarget);
+                setDeleteTarget(null);
+              }}
+            >
+              Hapus kebun
+            </button>
+            <button type="button" className="btn" onClick={() => setDeleteTarget(null)}>
+              Batal
+            </button>
+          </div>
+        </ModalDialog>
       </main>
     </>
   );

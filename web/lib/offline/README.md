@@ -23,15 +23,15 @@ Sinkron per 20 item; pemicu `online`, interval 60 s, manual; 401 → `AUTH_REQUI
 Uji manual di `/lapangan` dengan DevTools Offline & `npm run typecheck`.
 
 ## Test case terkait
-`TC-05`..`TC-07`, uji sinkron 401.
+`TC-05`..`TC-07`, `TC-30` (`web/tests/offline.test.ts`).
 
 ## Status implementasi
 | Bagian | Status |
 | --- | --- |
-| `queue.ts`, `sync.ts`, `public/sw.js` | Selesai |
+| `queue.ts`, `sync.ts` (backoff 5–300 s), `public/sw.js` | Selesai; uji ponsel belum |
 
 ## Langkah lanjutan
 1. `TODO(JG-OFF-001)`: Kalibrasi parameter `WALK_MAX_ACCURACY_M` dan `WALK_MIN_STEP_M` di lapangan.
 
 ## Keputusan terkait
-[ADR-005](../docs/decisions/ADR-001_006_ringkasan.md), [ADR-009](../docs/decisions/ADR-009_kebun_lapangan_ke_lot.md), [ADR-019](../docs/decisions/ADR-019_sw_dan_sesi.md).
+[ADR-005](../../../docs/decisions/ADR-001_006_ringkasan.md), [ADR-009](../../../docs/decisions/ADR-009_kebun_lapangan_ke_lot.md), [ADR-019](../../../docs/decisions/ADR-019_sw_dan_sesi.md).

@@ -14,10 +14,12 @@ import { insertPlotAndLinkLot } from '@/lib/db/queries/plots';
 import { computeGeomHash } from '@/lib/geo/hash';
 import {
   computeCentroidAndArea,
+  findGeometryProblem,
   normalizeGeometry,
   type SupportedGeometry,
 } from '@/lib/geo/normalize';
 import { serializeGeometry6 } from '@/lib/geo/serialize';
+import { getReasonMessage } from '@/lib/messages.id';
 
 const REQUIRED_CSV_COLS = [
   'kode_anggota',
@@ -97,6 +99,17 @@ export async function POST(
     source: 'CSV' | 'GEOJSON';
     rawCoordsText?: Array<{ lat: string; lon: string }>;
   }) => {
+    const problem = findGeometryProblem(opts.geometry);
+    if (problem) {
+      rejected += 1;
+      issues.push({
+        row: opts.rowNum,
+        code: problem,
+        message: `Kebun ${opts.plotCode} ditolak: ${getReasonMessage(problem)}`,
+      });
+      return;
+    }
+
     const consent = parseConsent(opts.consentRaw);
     if (!consent) {
       rejected += 1;
@@ -280,9 +293,13 @@ export async function POST(
       }
 
       if (g.type === 'MultiPolygon') {
-        const polys = g.coordinates as [number, number][][][];
+        const polys = (Array.isArray(g.coordinates) ? g.coordinates : []) as [number, number][][][];
+        if (polys.length === 0) {
+          rejected += 1;
+          issues.push({ row: rowNum, code: 'GEOM_PARSE', message: getReasonMessage('GEOM_PARSE') });
+        }
         polys.forEach((coords, pIdx) => {
-          if (coords.length > 1) {
+          if (Array.isArray(coords) && coords.length > 1) {
             rejected += 1;
             issues.push({
               row: rowNum,
@@ -306,7 +323,7 @@ export async function POST(
         });
       } else if (g.type === 'Polygon') {
         const coords = g.coordinates as [number, number][][];
-        if (coords.length > 1) {
+        if (Array.isArray(coords) && coords.length > 1) {
           rejected += 1;
           issues.push({
             row: rowNum,

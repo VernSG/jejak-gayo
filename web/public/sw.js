@@ -1,4 +1,4 @@
-const CACHE_NAME = 'jejak-gayo-lapangan-v1';
+const CACHE_NAME = 'jejak-gayo-lapangan-v3';
 const APP_SHELL = ['/lapangan', '/login'];
 
 self.addEventListener('install', (event) => {
