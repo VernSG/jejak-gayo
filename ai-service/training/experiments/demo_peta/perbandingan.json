@@ -1,0 +1,108 @@
+[
+  {
+    "version": "pra_rilis_ai_20261215",
+    "n": 398,
+    "accuracy": 0.8040201005025126,
+    "precision_macro": 0.8164747278402575,
+    "f1_macro": 0.8059590682053167,
+    "recall_deforest": 0.7383177570093458,
+    "fpr_shade_coffee": 0.0196078431372549,
+    "pembukaan": {
+      "n": 107,
+      "merah": 63,
+      "hijau_keliru": 5
+    },
+    "kopi": {
+      "n": 102,
+      "hijau": 74,
+      "merah_keliru": 0
+    },
+    "confusion": {
+      "labels": [
+        "HUTAN_ALAMI",
+        "KOPI_BERPELINDUNG",
+        "LAHAN_BARU_DIBUKA",
+        "NON_VEGETASI"
+      ],
+      "rows_true": [
+        [
+          70,
+          11,
+          5,
+          1
+        ],
+        [
+          10,
+          90,
+          2,
+          0
+        ],
+        [
+          5,
+          23,
+          79,
+          0
+        ],
+        [
+          5,
+          0,
+          16,
+          81
+        ]
+      ]
+    }
+  },
+  {
+    "version": "pra_rilis_peta_20261215",
+    "n": 398,
+    "accuracy": 0.9221105527638191,
+    "precision_macro": 0.9210811682672027,
+    "f1_macro": 0.9204543490759868,
+    "recall_deforest": 0.9345794392523364,
+    "fpr_shade_coffee": 0.0196078431372549,
+    "pembukaan": {
+      "n": 107,
+      "merah": 96,
+      "hijau_keliru": 1
+    },
+    "kopi": {
+      "n": 102,
+      "hijau": 85,
+      "merah_keliru": 2
+    },
+    "confusion": {
+      "labels": [
+        "HUTAN_ALAMI",
+        "KOPI_BERPELINDUNG",
+        "LAHAN_BARU_DIBUKA",
+        "NON_VEGETASI"
+      ],
+      "rows_true": [
+        [
+          78,
+          6,
+          3,
+          0
+        ],
+        [
+          8,
+          92,
+          2,
+          0
+        ],
+        [
+          4,
+          3,
+          100,
+          0
+        ],
+        [
+          5,
+          0,
+          0,
+          97
+        ]
+      ]
+    }
+  }
+]

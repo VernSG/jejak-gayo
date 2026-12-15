@@ -1,0 +1,44 @@
+{
+  "semua_titik": {
+    "n": 107,
+    "accuracy": 0.8411214953271028,
+    "precision_macro": 0.8943452380952381,
+    "f1_macro": 0.8574697840301169,
+    "recall_deforest": 0.6666666666666666,
+    "fpr_shade_coffee": 0.0,
+    "pembukaan": 24,
+    "pembukaan_jadi_hijau": 1,
+    "pembukaan_jadi_merah": 15,
+    "kopi": 47,
+    "kopi_jadi_hijau": 41,
+    "kopi_jadi_merah": 0
+  },
+  "titik_jelas": {
+    "n": 69,
+    "accuracy": 0.8985507246376812,
+    "precision_macro": 0.9128959276018099,
+    "f1_macro": 0.9022139303482587,
+    "recall_deforest": 0.7857142857142857,
+    "fpr_shade_coffee": 0.0,
+    "pembukaan": 14,
+    "pembukaan_jadi_hijau": 0,
+    "pembukaan_jadi_merah": 11,
+    "kopi": 33,
+    "kopi_jadi_hijau": 28,
+    "kopi_jadi_merah": 0
+  },
+  "titik_ragu": {
+    "n": 38,
+    "accuracy": 0.7368421052631579,
+    "precision_macro": 0.6136363636363636,
+    "f1_macro": 0.5411111111111111,
+    "recall_deforest": 0.5,
+    "fpr_shade_coffee": 0.0,
+    "pembukaan": 10,
+    "pembukaan_jadi_hijau": 1,
+    "pembukaan_jadi_merah": 4,
+    "kopi": 14,
+    "kopi_jadi_hijau": 13,
+    "kopi_jadi_merah": 0
+  }
+}

@@ -1,0 +1,55 @@
+{
+  "n_samples": 69,
+  "holdout_blocks": [
+    "B05",
+    "B06",
+    "B08",
+    "B24",
+    "B26",
+    "B30",
+    "B32",
+    "B41"
+  ],
+  "xgboost": {
+    "accuracy": 0.9420289855072463,
+    "precision_macro": 0.9433360756890169,
+    "f1_macro": 0.9369665052663105,
+    "recall_deforest": 0.8333333333333334,
+    "fpr_shade_coffee": 0.030303030303030304
+  },
+  "comparators": {
+    "random_forest": {
+      "accuracy": 0.9565217391304348,
+      "precision_macro": 0.9664835164835165,
+      "f1_macro": 0.9506890168654875,
+      "recall_deforest": 0.8333333333333334,
+      "fpr_shade_coffee": 0.0
+    }
+  },
+  "confusion": [
+    [
+      12,
+      1,
+      0,
+      0
+    ],
+    [
+      0,
+      32,
+      1,
+      0
+    ],
+    [
+      1,
+      1,
+      10,
+      0
+    ],
+    [
+      0,
+      0,
+      0,
+      11
+    ]
+  ]
+}

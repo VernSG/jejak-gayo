@@ -40,13 +40,14 @@ Feature: Integritas & Tahun Model
 ```
 
 ## Definisi selesai
-- Mode `mock` berjalan end-to-end; kerangka `live`, `cache`, `check_datasets.py`, dan `training/01..04` siap diisi data nyata.
+- Mode `mock` berjalan ujung ke ujung. Kode `live`, `cache`, warmup, dan `training/01..04` selesai dan diuji dengan GEE tiruan serta data sintetis. Belum ada uji dengan GEE dan model nyata.
 
 ## Rencana implementasi lanjutan
 - Pasang Service Account GEE (`TODO(JG-AI-001)`, P0), verifikasi tahun dataset (`TODO(JG-AI-002)`, P0), siapkan sampel berlabel (`TODO(JG-TRN-001)`, P0), latih model & isi `MODEL_SHA256` (`TODO(JG-TRN-004)`, P0).
 
 ## Pengujian
-- `TC-14` s.d. `TC-17`, `ai-service/tests/test_ai_service.py` (8 tes lulus), 3 varian `smoke-e2e.ts`.
+- `TC-14` s.d. `TC-17`, `TC-32`, `TC-33`, `ai-service/tests/`, 3 varian `smoke-e2e.ts`.
+- Hasil: [F3_HASIL.md](../hasil/F3_HASIL.md).
 
 ## Risiko dan batasan
 - Sebelum model dilatih pada sampel Gayo berlabel, sistem berjalan dalam mode simulasi (`AI_MODE=mock`).
