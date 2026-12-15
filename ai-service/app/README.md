@@ -32,10 +32,10 @@ Lihat `ai-service/requirements.txt`.
 | Bagian | Status |
 | --- | --- |
 | `main.py`, `settings.py`, `security.py`, `schemas.py`, `features.py`, `model.py`, `cache.py`, `mock.py` | Selesai |
-| `gee_client.py`, `thumbs.py`, `/v1/warmup` | Kerangka siap kredensial |
+| `gee_client.py`, `thumbs.py`, `/v1/warmup` | Kode selesai; belum diuji dengan GEE nyata |
 
 ## Langkah lanjutan
 1. `TODO(JG-AI-001)`, `TODO(JG-AI-002)`, `TODO(JG-AI-003)`, `TODO(JG-AI-005)`.
 
 ## Keputusan terkait
-[ADR-013](../docs/decisions/ADR-013_geom_hash_dan_mock_ganda.md), [ADR-014](../docs/decisions/ADR-014_keputusan_tunggal_dan_rules.md).
+[ADR-013](../../docs/decisions/ADR-013_geom_hash_dan_mock_ganda.md), [ADR-014](../../docs/decisions/ADR-014_keputusan_tunggal_dan_rules.md).

@@ -29,10 +29,10 @@ pytest -v
 ## Status implementasi
 | Bagian | Status |
 | --- | --- |
-| `test_ai_service.py` (8 test cases) | Selesai (100% lulus) |
+| `test_ai_service.py` dan berkas uji lain (38 tes) | Selesai. Tanpa pustaka OpenMP: 36 lulus, 2 dilewati. `conftest.py` menjaga agar tes tidak membaca `.env` lokal |
 
 ## Langkah lanjutan
 1. Tambah uji integrasi `live` saat kredensial GEE tersedia.
 
 ## Keputusan terkait
-[ADR-007](../docs/decisions/ADR-007_tahun_data.md), [ADR-013](../docs/decisions/ADR-013_geom_hash_dan_mock_ganda.md).
+[ADR-007](../../docs/decisions/ADR-007_tahun_data.md), [ADR-013](../../docs/decisions/ADR-013_geom_hash_dan_mock_ganda.md).

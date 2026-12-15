@@ -1,6 +1,9 @@
+import logging
 from pathlib import Path
 from .features import BANDS
 from .settings import settings
+
+logger = logging.getLogger(__name__)
 
 
 class GeeAuthError(RuntimeError):
@@ -24,7 +27,8 @@ def init_gee() -> bool:
         ee.Initialize(credentials=creds, project=settings.GEE_PROJECT or None)
         ee.data.setDeadline(settings.GEE_TIMEOUT_S * 1000)
         return True
-    except Exception:
+    except Exception as exc:
+        logger.warning("Inisialisasi GEE gagal: %s", exc)
         return False
 
 

@@ -35,6 +35,21 @@ def write_cached_result(
     p.write_text(json.dumps(data), encoding="utf-8")
 
 
+def read_cache_model_version(cache_dir: Path) -> str | None:
+    """Versi model yang mengisi cache, agar mode cache bekerja tanpa berkas model."""
+    p = cache_dir / "manifest.json"
+    if not p.exists():
+        return None
+    return json.loads(p.read_text(encoding="utf-8"))["model_version"]
+
+
+def write_cache_model_version(cache_dir: Path, model_version: str) -> None:
+    cache_dir.mkdir(parents=True, exist_ok=True)
+    (cache_dir / "manifest.json").write_text(
+        json.dumps({"model_version": model_version}), encoding="utf-8"
+    )
+
+
 def read_cached_thumb(cache_dir: Path, thumb_key: str) -> bytes | None:
     p = cache_dir / f"{thumb_key}.png"
     if not p.exists():

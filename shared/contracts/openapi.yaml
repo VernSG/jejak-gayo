@@ -2,13 +2,62 @@ openapi: 3.1.0
 info:
   title: JEJAK GAYO API
   version: 1.1.0
-  description: Kontrak tunggal Next.js API Routes (web/) dan Python FastAPI (ai-service/)
+  description: >-
+    Kontrak tunggal Next.js API Routes (web/) dan Python FastAPI (ai-service/).
+    Semua galat memakai ErrorResponse. Kebijakan status lintas koperasi ada di ADR-020.
+    Setiap endpoint dapat menjawab 500 INTERNAL_ERROR.
 servers:
   - url: http://localhost:3000/api
     description: web (Next.js API Routes)
   - url: http://127.0.0.1:8000
     description: ai-service (FastAPI, internal server-to-server)
 components:
+  responses:
+    E400:
+      description: "Permintaan tidak dapat dibaca (mis. BAD_JSON)"
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/ErrorResponse" }
+    E401:
+      description: "Sesi atau kunci internal tidak valid (UNAUTHORIZED, INVALID_CREDENTIALS)"
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/ErrorResponse" }
+    E403:
+      description: "Peran atau koperasi tidak berhak (FORBIDDEN)"
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/ErrorResponse" }
+    E404:
+      description: "Data tidak ditemukan, termasuk kebun dan petani milik koperasi lain (ADR-020)"
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/ErrorResponse" }
+    E409:
+      description: "RUN_IN_PROGRESS"
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/ErrorResponse" }
+    E422:
+      description: "Isi permintaan melanggar aturan (mis. VALIDATION_ERROR)"
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/ErrorResponse" }
+    E423:
+      description: "ACCOUNT_LOCKED"
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/ErrorResponse" }
+    E502:
+      description: "AI_SERVICE_UNREACHABLE"
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/ErrorResponse" }
+    E503:
+      description: "MODEL_NOT_LOADED atau GEE_NOT_READY"
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/ErrorResponse" }
   securitySchemes:
     Session:
       type: apiKey
@@ -127,14 +176,61 @@ components:
         results:
           type: array
           items: { $ref: "#/components/schemas/VerifyResult" }
+    FieldBootstrap:
+      type: object
+      required: [fetched_at, rules, lots, farmers]
+      properties:
+        fetched_at: { type: string, format: date-time }
+        rules:
+          type: object
+          description: Ambang dari web/config/rules.ts untuk halaman /lapangan
+          required: [polygon_required_ha, walk_max_accuracy_m, walk_min_step_m, walk_min_points]
+          properties:
+            polygon_required_ha: { type: number }
+            walk_max_accuracy_m: { type: number }
+            walk_min_step_m: { type: number }
+            walk_min_points: { type: integer }
+        lots: { type: array, items: { type: object } }
+        farmers: { type: array, items: { type: object } }
+    PlotCompare:
+      type: object
+      required: [plot, thumb_base_url, thumb_cur_url, thumb_bbox, years, issues, check]
+      properties:
+        plot: { type: object }
+        thumb_base_url: { type: [string, "null"] }
+        thumb_cur_url: { type: [string, "null"] }
+        thumb_bbox:
+          type: [array, "null"]
+          description: "[barat, selatan, timur, utara] untuk menggambar garis batas kebun"
+          items: { type: number }
+          minItems: 4
+          maxItems: 4
+        years:
+          type: [object, "null"]
+          properties:
+            baseline: { type: integer }
+            current: { type: integer }
+        issues:
+          type: array
+          items:
+            type: object
+            properties:
+              code: { type: string }
+              severity: { type: string, enum: [ERROR, WARNING] }
+              detail: { type: object }
+              message: { type: string }
+              detail_text: { type: [string, "null"] }
+        check: { type: [object, "null"] }
 paths:
   /auth/login:
     post:
       summary: Login koperasi + username + PIN
       responses:
-        "200": { description: Login berhasil, set cookie httpOnly }
-        "401": { description: INVALID_CREDENTIALS }
-        "423": { description: ACCOUNT_LOCKED }
+        "200": { description: "Login berhasil, set cookie httpOnly" }
+        "400": { $ref: "#/components/responses/E400" }
+        "401": { $ref: "#/components/responses/E401" }
+        "422": { $ref: "#/components/responses/E422" }
+        "423": { $ref: "#/components/responses/E423" }
   /auth/logout:
     post:
       summary: Hapus cookie sesi
@@ -146,74 +242,121 @@ paths:
       security: [ { Session: [] } ]
       responses:
         "200": { description: OK }
-        "401": { description: Belum login }
+        "401": { $ref: "#/components/responses/E401" }
   /farmers:
     get:
       summary: Daftar anggota koperasi
       security: [ { Session: [] } ]
       responses:
         "200": { description: OK }
+        "401": { $ref: "#/components/responses/E401" }
     post:
       summary: Tambah anggota (khusus PENGURUS)
       security: [ { Session: [] } ]
       responses:
         "201": { description: Dibuat }
-        "403": { description: Hanya PENGURUS }
+        "400": { $ref: "#/components/responses/E400" }
+        "401": { $ref: "#/components/responses/E401" }
+        "403": { $ref: "#/components/responses/E403" }
+        "422": { $ref: "#/components/responses/E422" }
   /farmers/{id}/consent:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string } }
     patch:
       summary: Ubah persetujuan & izin nama (REVOKED menghapus semua kebun petani)
       security: [ { Session: [] } ]
       responses:
         "200": { description: Diperbarui }
+        "400": { $ref: "#/components/responses/E400" }
+        "401": { $ref: "#/components/responses/E401" }
+        "403": { $ref: "#/components/responses/E403" }
+        "404": { $ref: "#/components/responses/E404" }
+        "422": { $ref: "#/components/responses/E422" }
   /field/bootstrap:
     get:
       summary: Snapshot lot terbuka & anggota untuk cache offline IndexedDB
       security: [ { Session: [] } ]
       responses:
-        "200": { description: OK }
+        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/FieldBootstrap" } } } }
+        "401": { $ref: "#/components/responses/E401" }
   /lots:
     get:
       summary: Daftar lot koperasi
       security: [ { Session: [] } ]
       responses:
         "200": { description: OK }
+        "401": { $ref: "#/components/responses/E401" }
     post:
       summary: Buat lot baru
       security: [ { Session: [] } ]
       responses:
         "201": { description: Dibuat }
+        "400": { $ref: "#/components/responses/E400" }
+        "401": { $ref: "#/components/responses/E401" }
+        "422": { $ref: "#/components/responses/E422" }
   /lots/{id}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string } }
     get:
-      summary: Ringkasan lot dan daftar kebun
+      summary: Ringkasan lot, daftar kebun, dan latest_run (termasuk error_code dan error_message)
       security: [ { Session: [] } ]
       responses:
         "200": { description: OK }
+        "401": { $ref: "#/components/responses/E401" }
+        "403": { $ref: "#/components/responses/E403" }
+        "404": { $ref: "#/components/responses/E404" }
   /lots/{id}/import:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string } }
     post:
       summary: Impor CSV/GeoJSON (persetujuan, izin_nama, MultiPolygon dipecah, lubang ditolak)
       security: [ { Session: [] } ]
       responses:
-        "200": { description: Ringkasan imported, rejected, warnings, issues }
+        "200": { description: "Ringkasan imported, rejected, warnings, issues" }
+        "400": { $ref: "#/components/responses/E400" }
+        "401": { $ref: "#/components/responses/E401" }
+        "403": { $ref: "#/components/responses/E403" }
+        "404": { $ref: "#/components/responses/E404" }
+        "422": { $ref: "#/components/responses/E422" }
   /lots/{id}/check:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string } }
     post:
       summary: Jalankan sanitizer sinkron lalu cek AI asinkron (202)
       security: [ { Session: [] } ]
       responses:
         "202": { description: "{ run_id }" }
-        "409": { description: RUN_IN_PROGRESS }
-        "422": { description: LOT_EMPTY }
+        "400": { $ref: "#/components/responses/E400" }
+        "401": { $ref: "#/components/responses/E401" }
+        "403": { $ref: "#/components/responses/E403" }
+        "404": { $ref: "#/components/responses/E404" }
+        "409": { $ref: "#/components/responses/E409" }
+        "422": { $ref: "#/components/responses/E422" }
   /lots/{id}/check/{runId}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string } }
+      - { name: runId, in: path, required: true, schema: { type: string } }
     get:
       summary: Status check_runs beserta mode, years, dan hasil
       security: [ { Session: [] } ]
       responses:
         "200": { description: OK }
+        "401": { $ref: "#/components/responses/E401" }
+        "403": { $ref: "#/components/responses/E403" }
+        "404": { $ref: "#/components/responses/E404" }
   /lots/{id}/export:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string } }
     post:
       summary: Ekspor paket bukti GeoJSON 6 desimal + PDF + SHA-256 (khusus PENGURUS)
       security: [ { Session: [] } ]
       responses:
         "201": { description: Paket bukti dibuat }
+        "400": { $ref: "#/components/responses/E400" }
+        "401": { $ref: "#/components/responses/E401" }
+        "403": { $ref: "#/components/responses/E403" }
+        "404": { $ref: "#/components/responses/E404" }
+        "422": { $ref: "#/components/responses/E422" }
   /plots:
     post:
       summary: Simpan satu kebun lapangan (idempoten via client_uuid)
@@ -221,30 +364,54 @@ paths:
       responses:
         "201": { description: Dibuat }
         "200": { description: Duplikat client_uuid }
+        "400": { $ref: "#/components/responses/E400" }
+        "401": { $ref: "#/components/responses/E401" }
+        "422": { $ref: "#/components/responses/E422" }
   /plots/{id}/compare:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string } }
     get:
       summary: Data panel detail & visual Sentinel-2
       security: [ { Session: [] } ]
       responses:
-        "200": { description: OK }
+        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/PlotCompare" } } } }
+        "401": { $ref: "#/components/responses/E401" }
+        "404": { $ref: "#/components/responses/E404" }
   /plots/{id}/thumb/{which}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string } }
+      - { name: which, in: path, required: true, schema: { type: string, enum: [base, current] } }
     get:
       summary: Proxy PNG base/current dari ai-service dengan cek kepemilikan koperasi
       security: [ { Session: [] } ]
       responses:
-        "200": { description: image/png }
+        "200": { description: PNG, content: { image/png: {} } }
+        "400": { $ref: "#/components/responses/E400" }
+        "401": { $ref: "#/components/responses/E401" }
+        "404": { $ref: "#/components/responses/E404" }
+        "502": { $ref: "#/components/responses/E502" }
   /sync:
     post:
       summary: Sinkron antrean offline (maks 20 item)
       security: [ { Session: [] } ]
       responses:
         "200": { description: "{ accepted, duplicates, failed }" }
+        "400": { $ref: "#/components/responses/E400" }
+        "401": { $ref: "#/components/responses/E401" }
+        "422": { $ref: "#/components/responses/E422" }
   /evidence/{packageId}/{kind}:
+    parameters:
+      - { name: packageId, in: path, required: true, schema: { type: string } }
+      - { name: kind, in: path, required: true, schema: { type: string, enum: [geojson, pdf] } }
     get:
       summary: Unduh geojson atau pdf dengan cek kepemilikan koperasi
       security: [ { Session: [] } ]
       responses:
         "200": { description: File bukti }
+        "400": { $ref: "#/components/responses/E400" }
+        "401": { $ref: "#/components/responses/E401" }
+        "403": { $ref: "#/components/responses/E403" }
+        "404": { $ref: "#/components/responses/E404" }
   /v1/verify:
     servers: [ { url: http://127.0.0.1:8000 } ]
     post:
@@ -261,15 +428,21 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/VerifyResponse" }
-        "401": { description: X-Internal-Key tidak valid }
-        "503": { description: MODEL_NOT_LOADED }
+        "400": { $ref: "#/components/responses/E400" }
+        "401": { $ref: "#/components/responses/E401" }
+        "422": { $ref: "#/components/responses/E422" }
+        "503": { $ref: "#/components/responses/E503" }
   /v1/thumbs/{key}:
+    parameters:
+      - { name: key, in: path, required: true, schema: { type: string, pattern: "^[a-f0-9]{64}$" } }
     servers: [ { url: http://127.0.0.1:8000 } ]
     get:
       summary: Ambil PNG thumbnail berdasarkan thumb_key
       security: [ { InternalKey: [] } ]
       responses:
-        "200": { description: image/png }
+        "200": { description: PNG, content: { image/png: {} } }
+        "401": { $ref: "#/components/responses/E401" }
+        "404": { $ref: "#/components/responses/E404" }
   /v1/warmup:
     servers: [ { url: http://127.0.0.1:8000 } ]
     post:
@@ -277,9 +450,13 @@ paths:
       security: [ { InternalKey: [] } ]
       responses:
         "202": { description: Diantrekan }
+        "400": { $ref: "#/components/responses/E400" }
+        "401": { $ref: "#/components/responses/E401" }
+        "422": { $ref: "#/components/responses/E422" }
+        "503": { $ref: "#/components/responses/E503" }
   /health:
     servers: [ { url: http://127.0.0.1:8000 } ]
     get:
-      summary: Status ai-service, tahun data, dataset, status model, mode default
+      summary: Status ai-service, tahun data, dataset, data_source (gee atau open), status model, mode default
       responses:
         "200": { description: OK }

@@ -88,6 +88,7 @@ export async function executeCheckRunInBackground(input: {
           dataSource: null,
           thumbBaseKey: null,
           thumbCurKey: null,
+          thumbBboxJson: null,
           latencyMs: null,
         });
         doneCount += 1;
@@ -166,6 +167,7 @@ export async function executeCheckRunInBackground(input: {
           dataSource: aiItem?.data_source ?? null,
           thumbBaseKey: aiItem?.thumbs?.base_key ?? null,
           thumbCurKey: aiItem?.thumbs?.cur_key ?? null,
+          thumbBboxJson: aiItem?.thumbs?.bbox ? JSON.stringify(aiItem.thumbs.bbox) : null,
           latencyMs: aiItem?.latency_ms ?? null,
         });
         doneCount += 1;

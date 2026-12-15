@@ -34,4 +34,4 @@ Komponen **AI Client** (C4 L3) pada API Server.
 1. Tidak ada P0 tersisa di klien Next.js.
 
 ## Keputusan terkait
-[ADR-003](../docs/decisions/ADR-001_006_ringkasan.md), [ADR-013](../docs/decisions/ADR-013_geom_hash_dan_mock_ganda.md).
+[ADR-003](../../../docs/decisions/ADR-001_006_ringkasan.md), [ADR-013](../../../docs/decisions/ADR-013_geom_hash_dan_mock_ganda.md).

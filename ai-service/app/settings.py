@@ -1,4 +1,5 @@
 from pathlib import Path
+from typing import Literal
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -11,6 +12,8 @@ class Settings(BaseSettings):
 
     AI_INTERNAL_KEY: str = "dev-internal-key-ganti-di-produksi"
     AI_MODE_DEFAULT: str = "mock"
+    # gee = Earth Engine (resmi); open = salinan terbuka tanpa Service Account (ADR-021)
+    DATA_SOURCE: Literal["gee", "open"] = "gee"
 
     GEE_SERVICE_ACCOUNT: str = ""
     GEE_KEY_FILE: str = "./secrets/gee-key.json"

@@ -1,0 +1,58 @@
+[
+  {
+    "year": 2020,
+    "west": 172320.0,
+    "south": 409600.0,
+    "size": 8192,
+    "url": "https://data.source.coop/tge-labs/aef/v1/annual/2020/47N/xj9dmpajdh2wb10su-0000008192-0000000000.tiff"
+  },
+  {
+    "year": 2020,
+    "west": 172320.0,
+    "south": 491520.0,
+    "size": 8192,
+    "url": "https://data.source.coop/tge-labs/aef/v1/annual/2020/47N/xwjrhfvzharodq07l-0000000000-0000000000.tiff"
+  },
+  {
+    "year": 2020,
+    "west": 254240.0,
+    "south": 409600.0,
+    "size": 8192,
+    "url": "https://data.source.coop/tge-labs/aef/v1/annual/2020/47N/xj9dmpajdh2wb10su-0000008192-0000008192.tiff"
+  },
+  {
+    "year": 2020,
+    "west": 254240.0,
+    "south": 491520.0,
+    "size": 8192,
+    "url": "https://data.source.coop/tge-labs/aef/v1/annual/2020/47N/xwjrhfvzharodq07l-0000000000-0000008192.tiff"
+  },
+  {
+    "year": 2025,
+    "west": 172320.0,
+    "south": 409600.0,
+    "size": 8192,
+    "url": "https://data.source.coop/tge-labs/aef/v1/annual/2025/47N/xunxgtypahtsdhvoo-0000008192-0000000000.tiff"
+  },
+  {
+    "year": 2025,
+    "west": 172320.0,
+    "south": 491520.0,
+    "size": 8192,
+    "url": "https://data.source.coop/tge-labs/aef/v1/annual/2025/47N/x28xbvz40i21myw1a-0000000000-0000000000.tiff"
+  },
+  {
+    "year": 2025,
+    "west": 254240.0,
+    "south": 409600.0,
+    "size": 8192,
+    "url": "https://data.source.coop/tge-labs/aef/v1/annual/2025/47N/xunxgtypahtsdhvoo-0000008192-0000008192.tiff"
+  },
+  {
+    "year": 2025,
+    "west": 254240.0,
+    "south": 491520.0,
+    "size": 8192,
+    "url": "https://data.source.coop/tge-labs/aef/v1/annual/2025/47N/x28xbvz40i21myw1a-0000000000-0000008192.tiff"
+  }
+]

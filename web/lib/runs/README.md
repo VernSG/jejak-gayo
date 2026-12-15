@@ -34,4 +34,4 @@ Dipanggil oleh `POST /api/lots/{id}/check` setelah sanitasi sinkron selesai.
 1. Tidak ada P0 tersisa.
 
 ## Keputusan terkait
-[ADR-015](../docs/decisions/ADR-015_check_runs_dan_job.md).
+[ADR-015](../../../docs/decisions/ADR-015_check_runs_dan_job.md).

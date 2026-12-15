@@ -31,8 +31,8 @@ pytest
 | Bagian | Status |
 | --- | --- |
 | FastAPI, security, schemas, mock, cache, model loader | Selesai |
-| GEE live & thumbnail Sentinel-2 | Kerangka siap kredensial |
-| Skrip training `01..04` | Kerangka |
+| GEE live & thumbnail Sentinel-2 | Kode selesai; belum diuji dengan GEE nyata |
+| Skrip training `01..04` | Kode selesai; sampel berlabel belum ada |
 
 ## Langkah lanjutan
 1. `TODO(JG-AI-001)`: Pasang Service Account GEE.
