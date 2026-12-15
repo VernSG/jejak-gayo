@@ -1,0 +1,38 @@
+.tambah,
+.daftar { display: grid; gap: var(--space-md); min-width: 0; }
+.formulir { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-sm); align-items: center; }
+.formulir > :global(.check) { grid-column: span 3; }
+.nama { font-weight: 500; }
+.tindakan { display: flex; flex-wrap: wrap; gap: var(--space-xs); }
+.tabel .tindakan { justify-content: flex-end; }
+.tabel .tindakan button { min-height: 44px; padding-inline: 14px; font-size: var(--text-sm); }
+.tabel :is(th, td):last-child { padding-right: 0; text-align: right; }
+
+.setuju,
+.belum,
+.dicabut { display: inline-block; padding: 3px 10px; border-radius: var(--radius-pill); font-size: var(--text-sm); font-weight: 500; white-space: nowrap; }
+.setuju { background: var(--color-green-soft); color: var(--color-green); }
+.belum { background: var(--color-yellow-soft); color: var(--color-yellow); }
+.dicabut { background: var(--color-red-soft); color: var(--color-red); }
+
+@media (max-width: 60rem) {
+  .formulir { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .formulir > :global(.check),
+  .formulir > button { grid-column: 1 / -1; }
+
+  .tabel table,
+  .tabel tbody,
+  .tabel tr { display: block; }
+  .tabel thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .tabel tr { padding-block: var(--space-md); border-bottom: 1px solid var(--color-rule); }
+  .tabel td { display: block; padding: 0 0 var(--space-2xs); border: 0; }
+  .tabel .nama { font-size: var(--text-lg); }
+  .tabel td[data-label] { display: flex; justify-content: space-between; align-items: center; gap: var(--space-md); min-height: 32px; }
+  .tabel td[data-label]::before { content: attr(data-label); color: var(--color-muted); }
+  .tabel td:last-child { padding-top: var(--space-xs); text-align: left; }
+  .tabel .tindakan { justify-content: flex-start; }
+}
+
+@media (max-width: 30rem) {
+  .formulir { grid-template-columns: minmax(0, 1fr); }
+}

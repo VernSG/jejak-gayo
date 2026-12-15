@@ -45,9 +45,12 @@ export function recordFailedPin(
   lockMinutes: number,
 ): { failedCount: number; lockedUntil: string | null } {
   const row = db()
-    .prepare('SELECT failed_pin_count FROM users WHERE id = ?')
-    .get(userId) as { failed_pin_count: number } | undefined;
-  const nextCount = (row?.failed_pin_count ?? 0) + 1;
+    .prepare('SELECT failed_pin_count, locked_until FROM users WHERE id = ?')
+    .get(userId) as { failed_pin_count: number; locked_until: string | null } | undefined;
+  // Login route hanya memanggil fungsi ini saat akun tidak terkunci. Jika locked_until
+  // masih terisi, kunci lama sudah berakhir dan hitungan mulai dari awal.
+  const previous = row?.locked_until ? 0 : (row?.failed_pin_count ?? 0);
+  const nextCount = previous + 1;
   let lockedUntil: string | null = null;
   if (nextCount >= maxFailed) {
     const until = new Date(Date.now() + lockMinutes * 60_000).toISOString();
@@ -57,7 +60,7 @@ export function recordFailedPin(
       .run(nextCount, until, userId);
   } else {
     db()
-      .prepare('UPDATE users SET failed_pin_count = ? WHERE id = ?')
+      .prepare('UPDATE users SET failed_pin_count = ?, locked_until = NULL WHERE id = ?')
       .run(nextCount, userId);
   }
   return { failedCount: nextCount, lockedUntil };

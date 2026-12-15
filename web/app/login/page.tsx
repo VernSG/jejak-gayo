@@ -1,7 +1,9 @@
 'use client';
 
 import { useState } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import styles from './masuk.module.css';
 
 export default function LoginPage() {
   const router = useRouter();
@@ -30,7 +32,7 @@ export default function LoginPage() {
         setError(data?.error?.message ?? 'Gagal masuk.');
         return;
       }
-      router.push('/');
+      router.push('/lots');
     } catch {
       setError('Tidak dapat terhubung ke server.');
     } finally {
@@ -39,75 +41,60 @@ export default function LoginPage() {
   }
 
   return (
-    <main
-      style={{
-        minHeight: '100vh',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        padding: '1rem',
-      }}
-    >
-      <div className="card" style={{ width: '100%', maxWidth: 400 }}>
-        <h1 style={{ marginTop: 0, fontSize: 22 }}>Masuk JEJAK GAYO</h1>
-        <p style={{ color: '#475569', fontSize: 14 }}>
-          Pra-pemeriksaan kebun kopi Gayo terhadap aturan bebas deforestasi (EUDR).
-        </p>
+    <main id="konten-utama" className={styles.halaman}>
+      <div className={styles.kepala}>
+        <Link href="/" className={styles.nama}>
+          Jejak Gayo
+        </Link>
+      </div>
 
-        {error && (
-          <div
-            role="alert"
-            style={{
-              background: '#fee2e2',
-              color: '#991b1b',
-              padding: '0.75rem',
-              borderRadius: 8,
-              marginBottom: '1rem',
-              fontSize: 14,
-            }}
-          >
-            {error}
-          </div>
-        )}
+      <div className={styles.kartu}>
+        <div className={styles.kartuKepala}>
+          <h1>Masuk</h1>
+          <p>Pra-pemeriksaan kebun kopi Gayo terhadap aturan bebas deforestasi (EUDR).</p>
+        </div>
 
-        <form onSubmit={handleSubmit} style={{ display: 'grid', gap: '0.75rem' }}>
-          <label>
-            <div style={{ fontSize: 14, fontWeight: 600, marginBottom: 4 }}>
-              Kode Koperasi
+        <form onSubmit={handleSubmit} className={`${styles.formulir} notebook`}>
+          {error && (
+            <div role="alert" className="notice notice-error">
+              <span>{error}</span>
             </div>
+          )}
+
+          <label className="field">
+            <span className="field-label">Kode koperasi</span>
             <input
               className="input"
               value={coopCode}
               onChange={(e) => setCoopCode(e.target.value)}
-              placeholder="Contoh: KOP-DEV"
+              placeholder="KOP-DEV"
+              autoComplete="organization"
               required
             />
           </label>
 
-          <label>
-            <div style={{ fontSize: 14, fontWeight: 600, marginBottom: 4 }}>
-              Nama Pengguna
-            </div>
+          <label className="field">
+            <span className="field-label">Nama pengguna</span>
             <input
               className="input"
               value={username}
               onChange={(e) => setUsername(e.target.value)}
               placeholder="pengurus atau petugas"
+              autoComplete="username"
+              autoCapitalize="none"
               required
             />
           </label>
 
-          <label>
-            <div style={{ fontSize: 14, fontWeight: 600, marginBottom: 4 }}>
-              PIN
-            </div>
+          <label className="field">
+            <span className="field-label">PIN</span>
             <input
               className="input"
               type="password"
               inputMode="numeric"
               value={pin}
               onChange={(e) => setPin(e.target.value)}
-              placeholder="Masukkan PIN"
+              autoComplete="current-password"
               required
             />
           </label>

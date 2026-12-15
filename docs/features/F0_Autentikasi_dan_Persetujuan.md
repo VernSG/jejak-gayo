@@ -30,7 +30,7 @@ sequenceDiagram
 - **Empty:** Belum ada anggota terdaftar di `/anggota`.
 - **Loading:** Tombol "Memeriksa…" saat login.
 - **Offline-Queued:** Jika sesi berakhir (401) saat `/lapangan` sinkron, antrean tetap utuh dan banner meminta login ulang.
-- **Error:** 401 `INVALID_CREDENTIALS`, 423 `ACCOUNT_LOCKED`, 403 akses lintas koperasi.
+- **Error:** 401 `INVALID_CREDENTIALS`, 423 `ACCOUNT_LOCKED`. Akses lintas koperasi: 403 untuk lot, 404 untuk kebun dan petani (ADR-020).
 - **Success:** Daftar anggota tampil; pencabutan persetujuan menampilkan jumlah kebun yang dihapus.
 
 ## API dan data
@@ -49,13 +49,14 @@ Feature: Autentikasi dan Persetujuan Petani
 ```
 
 ## Definisi selesai
-- Login dengan lockout berjalan, akses lintas koperasi ditolak 403, pencabutan `REVOKED` menghapus kebun & tercatat di `audit_log`.
+- Login dengan lockout berjalan, akses lintas koperasi ditolak (403 atau 404, ADR-020), pencabutan `REVOKED` menghapus kebun & tercatat di `audit_log`.
 
 ## Rencana implementasi lanjutan
 - Tidak ada tugas P0 tersisa untuk mode dasar; hardening produksi (rotasi secret & HTTPS) pada fase pilot (`TODO(JG-AUTH-001)`, P2).
 
 ## Pengujian
-- `SEC-02`, `SEC-04`, `SEC-06`, uji lockout login dan sinkron 401.
+- `SEC-02`, `SEC-04`, `SEC-06`, `TC-25`, `TC-29`, `web/tests/auth.test.ts`.
+- Hasil: [F0_HASIL.md](../hasil/F0_HASIL.md).
 
 ## Risiko dan batasan
 - Cookie membutuhkan HTTPS pada domain produksi/staging.

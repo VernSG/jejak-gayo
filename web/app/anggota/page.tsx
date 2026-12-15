@@ -3,6 +3,9 @@
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { AppNav } from '@/components/AppNav';
+import { formatConsentStatus } from '@/components/labels';
+import { ModalDialog } from '@/components/ModalDialog';
+import styles from './anggota.module.css';
 
 interface Farmer {
   id: string;
@@ -29,6 +32,7 @@ export default function AnggotaPage() {
   const [village, setVillage] = useState('');
   const [consent, setConsent] = useState<'PENDING' | 'GRANTED'>('GRANTED');
   const [nameConsent, setNameConsent] = useState(false);
+  const [revokeTarget, setRevokeTarget] = useState<Farmer | null>(null);
 
   async function loadAll() {
     setLoading(true);
@@ -88,14 +92,6 @@ export default function AnggotaPage() {
     nextStatus: 'PENDING' | 'GRANTED' | 'REVOKED',
     nextNameConsent: boolean,
   ) {
-    if (
-      nextStatus === 'REVOKED' &&
-      !window.confirm(
-        'Mencabut persetujuan (REVOKED) akan menghapus seluruh data kebun petani ini. Lanjutkan?',
-      )
-    ) {
-      return;
-    }
     setError(null);
     setNotice(null);
     const resp = await fetch(`/api/farmers/${farmerId}/consent`, {
@@ -113,7 +109,7 @@ export default function AnggotaPage() {
     }
     setNotice(
       nextStatus === 'REVOKED'
-        ? `Persetujuan dicabut. ${data.deleted_plots} kebun dihapus & dicatat di audit_log.`
+        ? `Persetujuan dicabut. ${data.deleted_plots} kebun dihapus dan dicatat di log audit.`
         : 'Status persetujuan diperbarui.',
     );
     await loadAll();
@@ -128,108 +124,166 @@ export default function AnggotaPage() {
         userDisplayName={me?.user?.display_name}
         role={me?.user?.role}
       />
-      <main style={{ maxWidth: 1040, margin: '1.5rem auto', padding: '0 1rem', display: 'grid', gap: '1.25rem' }}>
-        <section className="card">
-          <h1 style={{ marginTop: 0, fontSize: 20 }}>Anggota &amp; Persetujuan Petani</h1>
-          {!isPengurus ? (
-            <p style={{ color: '#475569' }}>
-              Anda masuk sebagai petugas lapangan. Minta pengurus menambahkan anggota atau mengubah status persetujuan.
-            </p>
-          ) : (
-            <form
-              onSubmit={handleCreateFarmer}
-              style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '0.75rem', alignItems: 'end' }}
-            >
-              <label>
-                <div style={{ fontSize: 13, fontWeight: 600 }}>Kode Anggota</div>
-                <input className="input" value={memberCode} onChange={(e) => setMemberCode(e.target.value)} required />
+      <main id="konten-utama" className="page">
+        <div className="page-head">
+          <div>
+            <h1>Anggota dan persetujuan</h1>
+            <p>Kebun hanya boleh diperiksa dan diekspor bila petaninya sudah setuju.</p>
+          </div>
+        </div>
+
+        {error && (
+          <div className="notice notice-error" role="alert">
+            <span>{error}</span>
+          </div>
+        )}
+        {notice && (
+          <div className="notice notice-success" role="status">
+            <span>{notice}</span>
+          </div>
+        )}
+
+        {me && !isPengurus && (
+          <div className="notice">
+            <span>
+              Anda masuk sebagai petugas lapangan. Minta pengurus menambahkan anggota atau mengubah
+              status persetujuan.
+            </span>
+          </div>
+        )}
+
+        {isPengurus && (
+          <section aria-labelledby="judul-tambah" className={styles.tambah}>
+            <h2 id="judul-tambah" className="section-head">
+              Tambah anggota
+            </h2>
+            <form onSubmit={handleCreateFarmer} className={styles.formulir}>
+              <label className="field">
+                <span className="field-label">Kode anggota</span>
+                <input
+                  className="input"
+                  value={memberCode}
+                  onChange={(e) => setMemberCode(e.target.value)}
+                  required
+                />
               </label>
-              <label>
-                <div style={{ fontSize: 13, fontWeight: 600 }}>Nama Lengkap</div>
-                <input className="input" value={fullName} onChange={(e) => setFullName(e.target.value)} required />
+              <label className="field">
+                <span className="field-label">Nama lengkap</span>
+                <input
+                  className="input"
+                  value={fullName}
+                  onChange={(e) => setFullName(e.target.value)}
+                  required
+                />
               </label>
-              <label>
-                <div style={{ fontSize: 13, fontWeight: 600 }}>Desa</div>
-                <input className="input" value={village} onChange={(e) => setVillage(e.target.value)} />
+              <label className="field">
+                <span className="field-label">Desa</span>
+                <input
+                  className="input"
+                  value={village}
+                  onChange={(e) => setVillage(e.target.value)}
+                />
               </label>
-              <label>
-                <div style={{ fontSize: 13, fontWeight: 600 }}>Persetujuan Data</div>
+              <label className="field">
+                <span className="field-label">Persetujuan data</span>
                 <select
                   className="input"
                   value={consent}
                   onChange={(e) => setConsent(e.target.value as 'PENDING' | 'GRANTED')}
                 >
-                  <option value="GRANTED">GRANTED (Disetujui)</option>
-                  <option value="PENDING">PENDING (Belum)</option>
+                  <option value="GRANTED">Disetujui</option>
+                  <option value="PENDING">Belum disetujui</option>
                 </select>
               </label>
-              <label style={{ display: 'flex', alignItems: 'center', gap: 8, minHeight: 44 }}>
+              <label className="check">
                 <input
                   type="checkbox"
                   checked={nameConsent}
                   onChange={(e) => setNameConsent(e.target.checked)}
                 />
-                <span style={{ fontSize: 13 }}>Izin tampil nama di ekspor</span>
+                <span>Nama boleh tampil di paket bukti</span>
               </label>
               <button className="btn btn-primary" type="submit">
-                Tambah Anggota
+                Tambah anggota
               </button>
             </form>
-          )}
-        </section>
+          </section>
+        )}
 
-        {error && <div className="card" style={{ background: '#fee2e2', color: '#991b1b' }}>{error}</div>}
-        {notice && <div className="card" style={{ background: '#dcfce7', color: '#14532d' }}>{notice}</div>}
-
-        <section className="card">
+        <section aria-labelledby="judul-anggota" className={styles.daftar}>
+          <h2 id="judul-anggota" className="section-head">
+            Daftar anggota
+          </h2>
           {loading ? (
-            <div>Memuat daftar anggota…</div>
+            <p role="status">Memuat daftar anggota…</p>
           ) : farmers.length === 0 ? (
-            <div style={{ color: '#475569' }}>Belum ada anggota terdaftar.</div>
+            <p className="muted">Belum ada anggota terdaftar.</p>
           ) : (
-            <div style={{ overflowX: 'auto' }}>
-              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 14 }}>
+            <div className={`table-wrap ${styles.tabel}`}>
+              <table>
                 <thead>
-                  <tr style={{ textAlign: 'left', borderBottom: '1px solid #cbd5e1' }}>
-                    <th style={{ padding: '8px' }}>Kode</th>
-                    <th style={{ padding: '8px' }}>Nama</th>
-                    <th style={{ padding: '8px' }}>Desa</th>
-                    <th style={{ padding: '8px' }}>Persetujuan</th>
-                    <th style={{ padding: '8px' }}>Izin Nama</th>
-                    {isPengurus && <th style={{ padding: '8px' }}>Aksi</th>}
+                  <tr>
+                    <th scope="col">Kode</th>
+                    <th scope="col">Nama</th>
+                    <th scope="col">Desa</th>
+                    <th scope="col">Persetujuan</th>
+                    <th scope="col">Izin nama</th>
+                    {isPengurus && <th scope="col">Tindakan</th>}
                   </tr>
                 </thead>
                 <tbody>
                   {farmers.map((f) => (
-                    <tr key={f.id} style={{ borderBottom: '1px solid #e2e8f0' }}>
-                      <td style={{ padding: '8px', fontWeight: 600 }}>{f.member_code}</td>
-                      <td style={{ padding: '8px' }}>{f.full_name}</td>
-                      <td style={{ padding: '8px' }}>{f.village ?? '-'}</td>
-                      <td style={{ padding: '8px' }}>{f.consent_status}</td>
-                      <td style={{ padding: '8px' }}>{f.name_consent === 1 ? 'YA' : 'TIDAK'}</td>
+                    <tr key={f.id}>
+                      <td className="num">{f.member_code}</td>
+                      <td className={styles.nama}>{f.full_name}</td>
+                      <td data-label="Desa">{f.village ?? '-'}</td>
+                      <td data-label="Persetujuan">
+                        <span
+                          className={
+                            f.consent_status === 'GRANTED'
+                              ? styles.setuju
+                              : f.consent_status === 'REVOKED'
+                                ? styles.dicabut
+                                : styles.belum
+                          }
+                        >
+                          {formatConsentStatus(f.consent_status)}
+                        </span>
+                      </td>
+                      <td data-label="Izin nama">{f.name_consent === 1 ? 'Ya' : 'Tidak'}</td>
                       {isPengurus && (
-                        <td style={{ padding: '8px', display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-                          <button
-                            type="button"
-                            className="btn"
-                            onClick={() => handleConsentChange(f.id, 'GRANTED', f.name_consent === 1)}
-                          >
-                            Setujui
-                          </button>
-                          <button
-                            type="button"
-                            className="btn"
-                            onClick={() => handleConsentChange(f.id, f.consent_status, f.name_consent !== 1)}
-                          >
-                            {f.name_consent === 1 ? 'Cabut Izin Nama' : 'Beri Izin Nama'}
-                          </button>
-                          <button
-                            type="button"
-                            className="btn btn-danger"
-                            onClick={() => handleConsentChange(f.id, 'REVOKED', false)}
-                          >
-                            Cabut (REVOKED)
-                          </button>
+                        <td>
+                          <div className={styles.tindakan}>
+                            {f.consent_status !== 'GRANTED' && (
+                              <button
+                                type="button"
+                                className="btn"
+                                onClick={() =>
+                                  handleConsentChange(f.id, 'GRANTED', f.name_consent === 1)
+                                }
+                              >
+                                Setujui
+                              </button>
+                            )}
+                            <button
+                              type="button"
+                              className="btn"
+                              onClick={() =>
+                                handleConsentChange(f.id, f.consent_status, f.name_consent !== 1)
+                              }
+                            >
+                              {f.name_consent === 1 ? 'Cabut izin nama' : 'Beri izin nama'}
+                            </button>
+                            {f.consent_status !== 'REVOKED' && (
+                              <button
+                                type="button"
+                                className="btn btn-danger"
+                                onClick={() => setRevokeTarget(f)}
+                              >
+                                Cabut persetujuan
+                              </button>
+                            )}
+                          </div>
                         </td>
                       )}
                     </tr>
@@ -239,6 +293,34 @@ export default function AnggotaPage() {
             </div>
           )}
         </section>
+
+        <ModalDialog
+          open={revokeTarget !== null}
+          onClose={() => setRevokeTarget(null)}
+          title="Cabut persetujuan"
+          description={revokeTarget ? `${revokeTarget.member_code}, ${revokeTarget.full_name}` : undefined}
+          size="sm"
+        >
+          <p>
+            Seluruh data kebun petani ini akan dihapus. Data yang sudah dihapus tidak bisa
+            dikembalikan.
+          </p>
+          <div className={styles.tindakan}>
+            <button
+              type="button"
+              className="btn btn-danger-solid"
+              onClick={() => {
+                if (revokeTarget) void handleConsentChange(revokeTarget.id, 'REVOKED', false);
+                setRevokeTarget(null);
+              }}
+            >
+              Cabut dan hapus data
+            </button>
+            <button type="button" className="btn" onClick={() => setRevokeTarget(null)}>
+              Batal
+            </button>
+          </div>
+        </ModalDialog>
       </main>
     </>
   );

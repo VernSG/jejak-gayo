@@ -1,5 +1,6 @@
 import crypto from 'node:crypto';
 import { NextResponse } from 'next/server';
+import { RULES } from '@/config/rules';
 import { getSessionFromCookies, type SessionPayload } from './auth/session';
 
 export function newRequestId(): string {
@@ -38,6 +39,7 @@ export async function requireSession(): Promise<
   return { session };
 }
 
-export function roundCoordLog(val: number, precision = 3): number {
-  return Number(val.toFixed(precision));
+/** Koordinat di log harus memakai fungsi ini (NFR privasi). */
+export function roundCoordLog(val: number): number {
+  return Number(val.toFixed(RULES.logging.coordPrecision));
 }

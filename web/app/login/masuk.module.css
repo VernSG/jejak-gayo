@@ -1,0 +1,18 @@
+.halaman {
+  position: relative;
+  isolation: isolate;
+  min-height: 100dvh;
+  display: grid;
+  grid-template-rows: auto 1fr;
+  padding: 0 var(--gutter) var(--space-2xl);
+}
+
+.halaman::before { content: ''; position: absolute; inset: 0; z-index: -1; background: url('/peta-gayo.svg') 20% 45% / max(100%, 2000px) auto; opacity: 0.75; }
+.kepala { width: 100%; max-width: calc(var(--container) - 2 * var(--gutter)); margin-inline: auto; }
+.nama { display: inline-flex; align-items: center; min-height: 76px; font-family: var(--font-display); font-weight: var(--display-weight); font-size: 1.5rem; letter-spacing: var(--tracking-display); }
+.kartu { place-self: center; width: 100%; max-width: 420px; border-radius: var(--radius-entry); background: var(--color-paper-2); box-shadow: 0 0 0 1px var(--color-ink), var(--shadow-lift); overflow: hidden; }
+.kartuKepala { display: grid; gap: var(--space-sm); padding: var(--space-lg); background: var(--color-ink); color: var(--color-paper-2); }
+.kartuKepala h1 { font-size: 2.75rem; line-height: 1; }
+.kartuKepala p { color: var(--color-paper-3); }
+.formulir { display: grid; gap: var(--space-sm); padding: var(--space-lg); }
+.formulir button { margin-top: var(--space-xs); min-height: 56px; }

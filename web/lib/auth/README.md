@@ -34,4 +34,4 @@ Diuji melalui `POST /api/auth/login` pada `npm run smoke:e2e`.
 1. `TODO(JG-AUTH-001)`: Hardening produksi (rotasi `SESSION_SECRET`, HTTPS reverse proxy).
 
 ## Keputusan terkait
-[ADR-017](../docs/decisions/ADR-017_login_dan_lockout.md), [ADR-019](../docs/decisions/ADR-019_sw_dan_sesi.md).
+[ADR-017](../../../docs/decisions/ADR-017_login_dan_lockout.md), [ADR-019](../../../docs/decisions/ADR-019_sw_dan_sesi.md).
